@@ -1293,12 +1293,13 @@ const Cam = {
     const c = isRep ? this.clips[this.cur] : null;
     tag.hidden = !isRep && !this.stream;
     tag.innerHTML = isRep ? `${icon('replay')}<span>Replay · ${esc(c.label)}${this.rate !== 1 ? ' · ' + String(this.rate).replace('.', ',') + '×' : ''}</span>`
-      : Auto.cal ? (Auto.cal.pts.length < 4 ? `${icon('crosshair')}<span>Tippe auf die Mitte der ${CAL_TXT[Auto.cal.pts.length]} · ${Auto.cal.pts.length + 1}/4</span>` : `${icon('crosshair')}<span>Gelbe Linien auf die Drähte bringen: Punkte ziehen, dann „Fertig“</span>`)
+      : Auto.cal ? (Auto.cal.busy ? `${icon('target')}<span>Suche das Board …</span>` : Auto.cal.pts.length < 4 ? `${icon('crosshair')}<span>Tippe auf die Mitte der ${CAL_TXT[Auto.cal.pts.length]} · ${Auto.cal.pts.length + 1}/4 – oder „Automatisch“</span>` : `${icon('crosshair')}<span>Liegen Linien auf den Drähten und Zahlen auf den Zahlen? Sonst ziehen oder ↺↻ drehen, dann „Fertig“</span>`)
+      : Auto.rotated && S.set.camAuto ? `${icon('crosshair')}<span>Kamerabild wurde gedreht – bitte neu kalibrieren</span>`
       : Auto.msg ? `${icon('target')}<span>${esc(Auto.msg)}</span>`
       : `<i></i>Live${S.set.camAuto && Auto.ready() ? ' · Erkennung: ' + (Auto.timer ? Auto.state || 'startet' : 'aus') : ''}${this.rec ? ' · Replay an' : ''}`;
     if (Auto.cal) tag.hidden = false;
     const n = this.clips.length;
-    bar.innerHTML = Auto.cal ? `<button class="btn sm" data-act="calback" ${Auto.cal.pts.length ? '' : 'disabled'}>${icon('undo')}<span class="lb">Punkt zurück</span></button>${Cam.zoomCap() ? Cam.zoomHTML() : ''}<span class="sp"></span><button class="btn sm" data-act="calstop">Abbrechen</button>${Auto.cal.pts.length === 4 ? `<button class="btn sm primary" data-act="calok">${icon('check')} Fertig</button>` : ''}`
+    bar.innerHTML = Auto.cal ? `<button class="btn sm" data-act="calauto" ${Auto.cal.busy ? 'disabled' : ''}>${icon('target')}<span class="lb">${Auto.cal.busy ? 'Suche …' : 'Automatisch'}</span></button>${Auto.cal.pts.length === 4 ? `<button class="iconbtn sm" data-act="calrot" data-d="-1" aria-label="Zahlen gegen den Uhrzeigersinn drehen">↺</button><button class="iconbtn sm" data-act="calrot" data-d="1" aria-label="Zahlen im Uhrzeigersinn drehen">↻</button>` : `<button class="btn sm" data-act="calback" ${Auto.cal.pts.length ? '' : 'disabled'}>${icon('undo')}<span class="lb">Punkt zurück</span></button>`}${Cam.zoomCap() ? Cam.zoomHTML() : ''}<span class="sp"></span><button class="btn sm" data-act="calstop">Abbrechen</button>${Auto.cal.pts.length === 4 ? `<button class="btn sm primary" data-act="calok">${icon('check')} Fertig</button>` : ''}`
       : isRep
       ? `<button class="btn sm primary" data-act="camlive">Live</button><button class="btn sm" data-act="camrate">${this.rate === 1 ? '0,5×' : '1×'}</button>${this.cur > 0 ? `<button class="iconbtn sm" data-act="camprev" aria-label="Vorheriges Replay">${icon('back')}</button>` : ''}<span class="sp"></span><button class="iconbtn sm" data-act="camclips" aria-label="Alle Replays">${icon('list')}</button><button class="iconbtn sm" data-act="camsave" aria-label="Replay speichern">${icon('download')}</button>`
       : `<button class="btn sm ${n ? 'primary' : ''}" data-act="camreplay" ${n ? '' : 'disabled'}>${icon('replay')}<span class="lb">Replay</span></button>${n > 1 ? `<button class="iconbtn sm" data-act="camclips" aria-label="Alle Replays (${n})">${icon('list')}</button>` : ''}${this.zoomHTML()}<span class="sp"></span>${this.stream ? `<button class="iconbtn sm ${S.set.camAuto ? 'on' : ''}" data-act="camauto" aria-label="Automatische Treffererkennung ${S.set.camAuto ? 'aus' : 'ein'}" aria-pressed="${S.set.camAuto}">${icon('target')}</button><button class="iconbtn sm" data-act="camcal" aria-label="Board kalibrieren">${icon('crosshair')}</button>` : ''}<button class="iconbtn sm" data-act="camsize" aria-label="${S.set.camBig ? 'Kleiner' : 'Größer'}">${icon('expand')}</button><button class="iconbtn sm" data-act="campos" aria-label="Ecke wechseln">${icon('corner')}</button><button class="iconbtn sm" data-act="camclose" aria-label="Kamera ausschalten">${icon('x')}</button>`;
@@ -1448,8 +1449,12 @@ function chanOffset(a, b, mask) { const o = [0, 0, 0]; let n = 0; for (let i = 0
 /* veränderte Fläche gegenüber der Referenz (RGB-Frames w×h, Maske = Boardbereich):
    größtes Teilstück plus nahe Teilstücke (Schaft und Flight zerfallen oft in mehrere Stücke) */
 function dartBlob(g, ref, mask, w, h, thr = 24, off = null) {
-  const N = w * h, raw = new Uint8Array(N), on = new Uint8Array(N); let cnt = 0;
-  for (let i = 0; i < N; i++) if (mask[i] && pxDiff(g, ref, i, off) > thr) raw[i] = 1;
+  const N = w * h, raw = new Uint8Array(N), on = new Uint8Array(N), lo = Math.max(12, thr * .6); let cnt = 0;
+  /* 2 = deutlich verändert, 1 = schwach verändert (dünne, kontrastarme Teile wie Schaft und Spitze) */
+  for (let i = 0; i < N; i++) if (mask[i]) { const d = pxDiff(g, ref, i, off); if (d > thr) raw[i] = 2; else if (d > lo) raw[i] = 1; }
+  const weak = new Uint8Array(N);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (raw[i] !== 1) continue; const n = (raw[i - 1] > 0) + (raw[i + 1] > 0) + (raw[i - w] > 0) + (raw[i + w] > 0) + (raw[i - w - 1] > 0) + (raw[i - w + 1] > 0) + (raw[i + w - 1] > 0) + (raw[i + w + 1] > 0); if (n >= 3) weak[i] = 1; }
+  for (let i = 0; i < N; i++) if (raw[i] === 1) raw[i] = 0; else if (raw[i] === 2) raw[i] = 1;
   /* Rauschpunkte entfernen: ein Pixel zählt nur mit mindestens 2 veränderten Nachbarn */
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (!raw[i]) continue; const n = raw[i - 1] + raw[i + 1] + raw[i - w] + raw[i + w] + raw[i - w - 1] + raw[i - w + 1] + raw[i + w - 1] + raw[i + w + 1]; if (n >= 2) { on[i] = 1; cnt++; } }
   if (!cnt) return { cnt, pts: null };
@@ -1461,7 +1466,7 @@ function dartBlob(g, ref, mask, w, h, thr = 24, off = null) {
       const j = stack.pop(), x = j % w, y = (j / w) | 0; pts.push(x, y); sx += x; sy += y;
       for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
         const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
-        const k = yy * w + xx; if (on[k] && !seen[k]) { seen[k] = 1; stack.push(k); }
+        const k = yy * w + xx; if (!seen[k] && (on[k] || (weak[k] && dx * dx <= 1 && dy * dy <= 1))) { seen[k] = 1; stack.push(k); }
       }
     }
     const n = pts.length / 2; comps.push({ pts, n, cx: sx / n, cy: sy / n });
@@ -1488,7 +1493,8 @@ function dartTip(pts) {
   const sA = spread(false), sB = spread(true), hiEnd = sB < sA;
   const eb = Math.max(.75, len * .05); let x = 0, y = 0, c = 0;
   for (let i = 0; i < T.length; i++) if (hiEnd ? T[i] > t1 - eb : T[i] < t0 + eb) { x += pts[2 * i]; y += pts[2 * i + 1]; c++; }
-  return { x: x / c, y: y / c, elong: len / Math.max(1, Math.max(sA, sB) * 2.5), len, n };
+  const end = hi => { let ex = 0, ey = 0, ec = 0; for (let i = 0; i < T.length; i++) if (hi ? T[i] > t1 - eb : T[i] < t0 + eb) { ex += pts[2 * i]; ey += pts[2 * i + 1]; ec++; } return { x: ex / ec, y: ey / ec }; };
+  return { x: x / c, y: y / c, elong: len / Math.max(1, Math.max(sA, sB) * 2.5), len, n, hiEnd, a: end(false), b: end(true) };
 }
 /* Felder im Umkreis von r mm: eins = sicher, mehrere = nachfragen */
 function segCands(bx, by, r = 4) {
@@ -1496,17 +1502,210 @@ function segCands(bx, by, r = 4) {
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; set.add(segAt(bx + r * Math.cos(a), by + r * Math.sin(a))); }
   return [...set];
 }
+/* ---- Board-Suche: das Board selbst im Bild finden (rote/grüne Ringe, Felder, Zahlenring) ---- */
+/* Pixelklassen: rg = +1 rot, -1 grün, 0 sonst; lum = Helligkeit */
+function boardMaps(rgb, w, h) {
+  const N = w * h, rg = new Float32Array(N), lum = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    const r = rgb[i * 3], g = rgb[i * 3 + 1], b = rgb[i * 3 + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    lum[i] = (r * 77 + g * 150 + b * 29) >> 8;
+    if (mx < 40 || mx - mn < 28 || (mx - mn) / mx < .3) continue;
+    const d = mx - mn; let hh = mx === r ? ((g - b) / d) * 60 : mx === g ? (2 + (b - r) / d) * 60 : (4 + (r - g) / d) * 60; if (hh < 0) hh += 360;
+    if (hh < 25 || hh > 330) rg[i] = 1; else if (hh > 80 && hh < 180) rg[i] = -1;
+  }
+  /* leicht weichzeichnen, damit die Passung nicht an einzelnen Pixeln hängt */
+  const s = new Float32Array(N);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; s[i] = (rg[i] * 4 + rg[i - 1] + rg[i + 1] + rg[i - w] + rg[i + w]) / 8; }
+  return { rg: s, raw: rg, lum, w, h };
+}
+function mapAt(a, w, h, x, y) { const xi = x | 0, yi = y | 0; return xi < 0 || yi < 0 || xi >= w || yi >= h ? 0 : a[yi * w + xi]; }
+/* Ellipse (Rand des Doppelrings) per kleinster Quadrate, Ausreißer werden verworfen */
+function fitEllipse(P) {
+  let pts = P.slice();
+  let res = null;
+  for (let it = 0; it < 4; it++) {
+    if (pts.length < 8) return null;
+    let mx = 0, my = 0; for (const [x, y] of pts) { mx += x; my += y; } mx /= pts.length; my /= pts.length;
+    const M = Array.from({ length: 5 }, () => new Float64Array(6));
+    for (const [px, py] of pts) {
+      const x = px - mx, y = py - my, v = [x * x, x * y, y * y, x, y];
+      for (let a = 0; a < 5; a++) { for (let b = 0; b < 5; b++) M[a][b] += v[a] * v[b]; M[a][5] += v[a]; }
+    }
+    for (let c = 0; c < 5; c++) {
+      let p = c; for (let r = c + 1; r < 5; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      if (Math.abs(M[p][c]) < 1e-12) return null;
+      [M[c], M[p]] = [M[p], M[c]];
+      for (let r = 0; r < 5; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k < 6; k++) M[r][k] -= f * M[c][k]; }
+    }
+    const [A, B, C, D, E] = M.map((row, i) => row[5] / row[i]);
+    const det = 4 * A * C - B * B; if (det <= 0) return null;
+    const x0 = (B * E - 2 * C * D) / det, y0 = (B * D - 2 * A * E) / det;
+    const k = 1 - (A * x0 * x0 + B * x0 * y0 + C * y0 * y0 + D * x0 + E * y0); if (k <= 0) return null;
+    const a = A / k, b = B / 2 / k, c = C / k;
+    /* symmetrische Wurzel von M^-1: Einheitskreis -> Ellipse */
+    const tr = a + c, dt = a * c - b * b; if (dt <= 0) return null;
+    const s = Math.sqrt(dt), t = Math.sqrt(tr + 2 * s);
+    const sq = [(a + s) / t, b / t, b / t, (c + s) / t], dq = sq[0] * sq[3] - sq[1] * sq[2];
+    const Ae = [sq[3] / dq, -sq[1] / dq, -sq[2] / dq, sq[0] / dq];
+    res = { cx: x0 + mx, cy: y0 + my, A: Ae };
+    /* Ausreißer (Darts, Flecken) raus */
+    const err = pts.map(([px, py]) => { const x = px - res.cx, y = py - res.cy; return Math.abs(Math.sqrt(a * x * x + 2 * b * x * y + c * y * y) - 1); });
+    const lim = err.slice().sort((p, q) => p - q)[Math.floor(err.length * .8)];
+    if (lim < .01) break;
+    pts = pts.filter((_, i) => err[i] <= Math.max(lim, .015));
+  }
+  return res;
+}
+/* Stichproben auf dem Board (mm) mit Sollwerten */
+const FIT_PTS = (() => {
+  const P = [];
+  for (let i = 0; i < 20; i++) for (const da of [-8, -5, 0, 5, 8]) {
+    const a = (i * 18 + da) * Math.PI / 180, sn = Math.sin(a), cs = -Math.cos(a), col = i % 2 ? -1 : 1, li = i % 2 ? 1 : -1;
+    for (const r of [162.8, 166, 169.2]) P.push([r * sn, r * cs, 0, col]);
+    for (const r of [99.8, 103, 106.2]) P.push([r * sn, r * cs, 0, col]);
+    for (const r of [40, 75, 96.6, 109.4, 135, 160.4]) P.push([r * sn, r * cs, 1, li]);
+    for (const r of [171.6, 178]) P.push([r * sn, r * cs, 2, 0]);
+  }
+  for (let k = 0; k < 12; k++) { const a = k * 30 * Math.PI / 180; P.push([3 * Math.sin(a), 3 * Math.cos(a), 0, 1], [11 * Math.sin(a), 11 * Math.cos(a), 0, -1]); }
+  return P;
+})();
+/* Wie gut passt das Board-Modell (Homographie Board→Bild) zum Bild? */
+function boardScore(Hi, m) {
+  let s = 0, n = 0, l1 = 0, l2 = 0, ln = 0; const L = [];
+  for (const [x, y, t, e] of FIT_PTS) {
+    const [u, v] = applyH(Hi, x, y), q = mapAt(m.rg, m.w, m.h, u, v);
+    if (t === 0) { s += e * q; n++; } else { s -= .6 * Math.abs(q); if (t === 1) { const l = mapAt(m.lum, m.w, m.h, u, v); L.push([l, e]); l1 += l; l2 += l * l; ln++; } }
+  }
+  /* Schwarz/Weiß der Singles: normierte Helligkeit */
+  const mu = l1 / ln, sd = Math.sqrt(Math.max(1, l2 / ln - mu * mu)); let sl = 0;
+  for (const [l, e] of L) sl += (l - mu) / sd * e;
+  return (s + .25 * sl / ln * n / 2) / n;
+}
+function ptsH(pts) { return solveH(CAL_PTS, pts); }
+/* Passung verfeinern: die vier Punkte pixelweise verschieben, solange das Modell besser passt */
+function refineBoard(pts, m, step = 4, minStep = .25) {
+  pts = pts.map(p => p.slice()); let H = ptsH(pts), best = H ? boardScore(H, m) : -9;
+  while (step >= minStep) {
+    let imp = false;
+    for (let k = 0; k < 8; k++) for (const d of [step, -step]) {
+      const i = k >> 1, j = k & 1; pts[i][j] += d; const H2 = ptsH(pts), sc = H2 ? boardScore(H2, m) : -9;
+      if (sc > best + 1e-6) { best = sc; imp = true; } else pts[i][j] -= d;
+    }
+    if (!imp) step /= 2;
+  }
+  return { pts, score: best };
+}
+/* Board im Bild drehen: Punkte für eine um k Felder (18°) gedrehte Zuordnung */
+function rotPts(pts, k) {
+  const Hi = ptsH(pts); if (!Hi) return pts;
+  const a = k * 18 * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  return CAL_PTS.map(([x, y]) => applyH(Hi, x * c - y * s, x * s + y * c));
+}
+/* Zahlenring lesen: zweistellige Zahlen haben mehr helle Fläche als einstellige, die 1 am wenigsten.
+   Liefert die Drehung (in Feldern, gerade), bei der die Zahlen am besten passen */
+const INK = SEG.map(n => String(n).split('').reduce((s, d) => s + (d === '1' ? .55 : 1), 0));
+function numberShift(pts, m) {
+  const Hi = ptsH(pts); if (!Hi) return { k: 0, c: 0 };
+  const vals = [], sect = [];
+  for (let i = 0; i < 20; i++) { const arr = []; for (let r = 178; r <= 214; r += 2) for (let da = -8; da <= 8; da += 1) { const a = (i * 18 + da) * Math.PI / 180, [u, v] = applyH(Hi, r * Math.sin(a), -r * Math.cos(a)); const l = mapAt(m.lum, m.w, m.h, u, v); arr.push(l); vals.push(l); } sect.push(arr); }
+  vals.sort((a, b) => a - b);
+  const lo = vals[Math.floor(vals.length * .3)], hi = vals[Math.floor(vals.length * .97)], thr = (lo + hi) / 2;
+  if (hi - lo < 40) return { k: 0, c: 0 };
+  const ink = sect.map(a => a.filter(l => l > thr).length / a.length);
+  const z = v => { const mu = v.reduce((a, b) => a + b, 0) / v.length, sd = Math.sqrt(v.reduce((a, b) => a + (b - mu) * (b - mu), 0) / v.length) || 1; return v.map(x => (x - mu) / sd); };
+  const zi = z(ink); let best = { k: 0, c: -9 }, second = -9;
+  for (let k = 0; k < 20; k += 2) {
+    const exp = z(Array.from({ length: 20 }, (_, i) => INK[(i - k + 20) % 20]));
+    const c = zi.reduce((s, v, i) => s + v * exp[i], 0) / 20;
+    if (c > best.c) { second = best.c; best = { k, c }; } else if (c > second) second = c;
+  }
+  best.margin = best.c - second;
+  return best;
+}
+/* Gesamte Suche. rgb: Bild w×h (RGB). Ergebnis: vier Punkte (D20, D6, D3, D11) im Bild oder null */
+function findBoard(rgb, w, h) {
+  const m = boardMaps(rgb, w, h);
+  /* grobes Raster: Zellen mit roten/grünen Pixeln, Zusammenhang über einige Zellen hinweg (Ringe liegen auseinander) */
+  const cs = Math.max(3, Math.round(Math.max(w, h) / 90)), gw = Math.ceil(w / cs), gh = Math.ceil(h / cs);
+  const red = new Float32Array(gw * gh), grn = new Float32Array(gw * gh);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = m.raw[y * w + x]; if (q) (q > 0 ? red : grn)[((y / cs) | 0) * gw + ((x / cs) | 0)]++; }
+  const hit = new Uint8Array(gw * gh); for (let i = 0; i < hit.length; i++) hit[i] = red[i] + grn[i] > cs * cs * .06 ? 1 : 0;
+  const dr = Math.max(2, Math.round(Math.min(gw, gh) / 14)), lab = new Int32Array(gw * gh).fill(-1), comps = [];
+  for (let i = 0; i < hit.length; i++) {
+    if (!hit[i] || lab[i] >= 0) continue;
+    const st = [i], cp = { r: 0, g: 0, cells: [] }; lab[i] = comps.length;
+    while (st.length) {
+      const j = st.pop(), x = j % gw, y = (j / gw) | 0; cp.r += red[j]; cp.g += grn[j]; cp.cells.push(j);
+      for (let dy = -dr; dy <= dr; dy++) for (let dx = -dr; dx <= dr; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue; const k = yy * gw + xx; if (hit[k] && lab[k] < 0) { lab[k] = comps.length; st.push(k); } }
+    }
+    cp.score = (cp.r + cp.g) * Math.min(cp.r, cp.g) / Math.max(cp.r, cp.g, 1);
+    comps.push(cp);
+  }
+  if (!comps.length) return null;
+  const bi = comps.reduce((b, c, i) => c.score > comps[b].score ? i : b, 0), comp = comps[bi];
+  if (comp.score < 50) return null;
+  /* Mittelpunkt grob: Schwerpunkt der roten/grünen Pixel */
+  let sx = 0, sy = 0, sn = 0, x0 = w, x1 = 0, y0 = h, y1 = 0;
+  for (const j of comp.cells) { const gx = j % gw, gy = (j / gw) | 0; for (let y = gy * cs; y < Math.min(h, gy * cs + cs); y++) for (let x = gx * cs; x < Math.min(w, gx * cs + cs); x++) if (m.raw[y * w + x]) { sx += x; sy += y; sn++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
+  const cx = sx / sn, cy = sy / sn, rmax = Math.hypot(x1 - x0, y1 - y0);
+  /* Strahlen: äußerster roter/grüner Punkt = Außenkante des Doppelrings */
+  const edge = [];
+  for (let k = 0; k < 360; k++) {
+    const a = k * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a); let far = -1;
+    for (let t = 2; t < rmax; t += .5) { const x = cx + ux * t, y = cy + uy * t; if (x < 0 || y < 0 || x >= w || y >= h) break; const j = (y | 0) * w + (x | 0); if (m.raw[j] && lab[((y / cs) | 0) * gw + ((x / cs) | 0)] === bi) far = t; }
+    if (far > 0) edge.push([cx + ux * far, cy + uy * far]);
+  }
+  const E = fitEllipse(edge); if (!E) return null;
+  const at = (th, s) => [E.cx + s * (E.A[0] * Math.cos(th) + E.A[1] * Math.sin(th)), E.cy + s * (E.A[2] * Math.cos(th) + E.A[3] * Math.sin(th))];
+  /* Phase der Rot/Grün-Folge auf Doppel- und Triple-Ring */
+  const smp = [];
+  for (let k = 0; k < 720; k++) { const th = k * .5 * Math.PI / 180; let v = 0; for (const s of [166 / 170, 161 / 170 * .99, 103 / 170]) { const [u, q] = at(th, s); v += mapAt(m.raw, w, h, u, q); } smp.push(v); }
+  let bb = 0, bs = -1e9, tot = 0; for (const v of smp) tot += Math.abs(v);
+  for (let b = 0; b < 72; b++) { let s = 0; for (let k = 0; k < 720; k++) { const al = ((k - b + 720) % 720) * .5, seg = Math.round(al / 18) % 20; s += smp[k] * (seg % 2 ? -1 : 1); } if (s > bs) { bs = s; bb = b; } }
+  if (bs < tot * .25) return null;
+  const beta = bb * .5;
+  /* Die 20 zuerst oben annehmen (Handy aufrecht); die Zahlen prüfen das danach */
+  let best = null;
+  for (let k = 0; k < 10; k++) { const th = (beta + 36 * k) * Math.PI / 180, [u, v] = at(th, 1), up = -(v - E.cy) / Math.hypot(u - E.cx, v - E.cy); if (!best || up > best.up) best = { k, up }; }
+  const th0 = beta + 36 * best.k;
+  let pts = [0, 90, 180, 270].map(al => at((th0 + al) * Math.PI / 180, 166 / 170));
+  let fit = refineBoard(pts, m, Math.max(2, rmax / 60));
+  /* Zahlen als Kontrolle, welches Feld die 20 ist */
+  const ns = numberShift(fit.pts, m);
+  if (ns.k && ns.c > .5 && ns.margin > .08) fit = refineBoard(rotPts(fit.pts, ns.k), m, 1);
+  return { pts: fit.pts, score: fit.score, num: ns };
+}
+/* Kamera-Lage aus der Kalibrierung (Hauptpunkt Bildmitte, Brennweite geschätzt):
+   damit weiß Oche, wohin ein Dart im Bild „aus dem Board heraus“ zeigt */
+function camPose(Hi, W, H) {
+  const cx = W / 2, cy = H / 2, D = Math.max(W, H);
+  const g1 = [Hi[0] - cx * Hi[6], Hi[3] - cy * Hi[6], Hi[6]], g2 = [Hi[1] - cx * Hi[7], Hi[4] - cy * Hi[7], Hi[7]], g3 = [Hi[2] - cx * Hi[8], Hi[5] - cy * Hi[8], Hi[8]];
+  const ok = f2 => f2 > (D * .3) ** 2 && f2 < (D * 6) ** 2, c = [];
+  const fa = -(g1[0] * g2[0] + g1[1] * g2[1]) / (g1[2] * g2[2]), fb = (g2[0] ** 2 + g2[1] ** 2 - g1[0] ** 2 - g1[1] ** 2) / (g1[2] ** 2 - g2[2] ** 2);
+  if (isFinite(fa) && ok(fa)) c.push(fa); if (isFinite(fb) && ok(fb)) c.push(fb);
+  const f = c.length ? Math.sqrt(c.reduce((a, b) => a + b, 0) / c.length) : D * .9;
+  let r1 = [g1[0] / f, g1[1] / f, g1[2]], r2 = [g2[0] / f, g2[1] / f, g2[2]], t = [g3[0] / f, g3[1] / f, g3[2]];
+  const l = (Math.hypot(...r1) + Math.hypot(...r2)) / 2; r1 = r1.map(v => v / l); r2 = r2.map(v => v / l); t = t.map(v => v / l);
+  if (t[2] < 0) { r1 = r1.map(v => -v); r2 = r2.map(v => -v); t = t.map(v => -v); }
+  const r3 = [r1[1] * r2[2] - r1[2] * r2[1], r1[2] * r2[0] - r1[0] * r2[2], r1[0] * r2[1] - r1[1] * r2[0]];
+  const zs = r3[2] > 0 ? -1 : 1; /* Richtung „zur Kamera hin“ */
+  return { f, proj(x, y, z) { z *= zs; const p = [0, 1, 2].map(i => x * r1[i] + y * r2[i] + z * r3[i] + t[i]); return [f * p[0] / p[2] + cx, f * p[1] / p[2] + cy]; } };
+}
 /* AUTO-CORE-END */
 const Auto = {
   timer: 0, noise: 6, state: '', seen: null, seenN: 0, cv: null, ctx: null, w: 0, h: 0, sc: 1, vw: 0, mask: null, mcnt: 1, ref: null, prev: null, clean: null, onBoard: 0, still: 0, H: null, Hi: null, cal: null, last: null, busy: false, msg: '', mt: 0,
   ready() { const c = S.set.camCal; return !!(c && Array.isArray(c.pts) && c.pts.length === 4); },
-  want() { return !!(S.set.camAuto && this.ready() && Cam.stream && !this.cal && Cam.wanted()); },
+  want() { return !!(S.set.camAuto && this.ready() && Cam.stream && !this.cal && !this.rotated && Cam.wanted()); },
   sync() { if (this.want()) { if (!this.timer) { this.ref = this.prev = this.clean = this.mask = this.seen = null; this.onBoard = 0; this.still = 0; this.timer = setInterval(() => this.tick(), 120); } } else this.stopLoop(); },
   stopLoop() { clearInterval(this.timer); this.timer = 0; },
   homs() {
     const v = $('#camlive'), c = S.set.camCal; if (!v || !v.videoWidth || !this.ready()) return false;
+    /* Bild gedreht (Hoch-/Querformat gewechselt)? Dann passt die Kalibrierung nicht mehr */
+    if (Math.abs(v.videoWidth / v.videoHeight - c.vw / c.vh) > .03) { if (!this.rotated) { this.rotated = true; setTimeout(() => this.recal('Kamerabild gedreht'), 800); } return false; }
+    this.rotated = false;
     const sx = v.videoWidth / c.vw, sy = v.videoHeight / c.vh, img = c.pts.map(([x, y]) => [x * sx, y * sy]);
     this.Hi = solveH(CAL_PTS, img); this.H = solveH(img, CAL_PTS);
+    if (this.Hi) this.pose = camPose(this.Hi, v.videoWidth, v.videoHeight);
     return !!(this.H && this.Hi);
   },
   setup(v) {
@@ -1557,6 +1756,7 @@ const Auto = {
     const frac = cnt / this.mcnt, ref = this.ref;
     if (cnt < this.minPx || !pts || pts.length / 2 < this.minPx * .8) {
       if (this.still > 40) { this.ref = g; if (!this.onBoard) this.clean = g; this.still = 3; }
+      if (!this.onBoard && this.still > 8 && Date.now() > (this.nextTrack || 0)) { this.nextTrack = Date.now() + 20000; this.track(v); }
       this.setState(this.onBoard ? `${this.onBoard} Dart${this.onBoard > 1 ? 's' : ''} im Board` : 'bereit');
       return;
     }
@@ -1568,18 +1768,118 @@ const Auto = {
     if (this.onBoard && ((ov > .5 && pts.length / 2 > this.seenN * .7) || (this.onBoard >= 3 && ov > .3) || (this.clean && blobDiff(g, this.clean, pts, this.w) < blobDiff(ref, this.clean, pts, this.w) * .6))) {
       this.onBoard = 0; this.seen = null; this.clean = g; this.last = null; this.draw(); this.flash('Darts gezogen – bereit'); return;
     }
-    const tip = dartTip(pts);
+    const tip = this.tipOf(pts, g, ref, o2, thr);
     if (!tip) return;
     this.onBoard++;
     if (!this.seen) { this.seen = new Set(); this.seenN = 0; }
     this.seenN += pts.length / 2;
     for (let i = 0; i < pts.length; i += 2) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) this.seen.add((pts[i + 1] + dy) * this.w + pts[i] + dx);
     const ix = this.rx + (tip.x + .5) * this.sc, iy = this.ry + (tip.y + .5) * this.sc, [bx, by] = applyH(this.H, ix, iy);
-    const cands = segCands(bx, by), sure = cands.length === 1 && tip.elong > 2.2;
+    /* Unsicherheit in mm: hängt davon ab, wie viele mm ein Pixel an dieser Stelle abdeckt */
+    const [qx, qy] = applyH(this.H, ix + this.sc, iy + this.sc), mmpx = Math.hypot(qx - bx, qy - by) / Math.SQRT2;
+    const cands = segCands(bx, by, clamp(1.6 + mmpx * 1.4, 2.5, 6)), sure = cands.length === 1 && tip.elong > 2;
+    if (window.OCHE_DBG) console.log('[dbg] tip', segAt(bx, by), bx.toFixed(1), by.toFixed(1), 'mm/px', mmpx.toFixed(2), 'cands', cands.join(','), 'elong', tip.elong.toFixed(1), 'how', tip.how);
     this.last = { ix, iy, sure };
     this.draw();
     this.found({ k: cands[0], x: bx, y: by, sure, cands });
   },
+  /* Spitze finden: Welches Ende der Fläche ist die Spitze? Aus der Kamera-Lage weiß Oche, in welche Richtung
+     ein Dart im Bild aus dem Board herausragt; die Spitze ist das Ende, von dem aus der Rest des Darts in genau
+     diese Richtung liegt. Danach wird die dünne Stahlspitze entlang der Dart-Achse nachverfolgt. */
+  tipOf(pts, g, ref, off, thr) {
+    const t = dartTip(pts); if (!t) return null;
+    const toV = p => [this.rx + (p.x + .5) * this.sc, this.ry + (p.y + .5) * this.sc];
+    let hi = t.hiEnd; t.how = 'schmal';
+    if (this.pose && this.H) {
+      const A = toV(t.a), B = toV(t.b), L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+      if (L > 5 * this.sc) {
+        const cosFor = (P, Q) => { const [bx, by] = applyH(this.H, P[0], P[1]), F = this.pose.proj(bx, by, 100), dx = F[0] - P[0], dy = F[1] - P[1], ex = Q[0] - P[0], ey = Q[1] - P[1]; return (dx * ex + dy * ey) / (Math.hypot(dx, dy) * Math.hypot(ex, ey) || 1); };
+        const ca = cosFor(A, B), cb = cosFor(B, A);
+        if (Math.abs(ca - cb) > .25) { hi = cb > ca; t.how = 'lage'; }
+      }
+    }
+    const e = hi ? t.b : t.a, o = hi ? t.a : t.b, w = this.w, h = this.h;
+    let ux = e.x - o.x, uy = e.y - o.y; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+    /* dünne Spitze nachverfolgen: schwächere Schwelle, aber nur in einem schmalen Streifen entlang der Achse */
+    const low = Math.max(14, thr * .7); let last = 0, miss = 0;
+    for (let k = 1; k <= Math.max(3, t.len * .3); k++) {
+      let n = 0;
+      for (const q of [0, 1, -1]) { const x = Math.round(e.x + ux * k - uy * q), y = Math.round(e.y + uy * k + ux * q); if (x < 0 || y < 0 || x >= w || y >= h || !this.mask[y * w + x]) continue; if (pxDiff(g, ref, y * w + x, off) > low) n++; }
+      if (n >= 2) { last = k; miss = 0; } else if (++miss > 1) break;
+    }
+    t.x = e.x + ux * last; t.y = e.y + uy * last; if (last) t.how += '+' + last;
+    return t;
+  },
+  /* Kamera leicht verrutscht? Bei leerem Board die Kalibrierung am Bild nachführen */
+  track(v) {
+    try {
+      const c = S.set.camCal; if (!c || !this.Hi) return;
+      const f = this.grab(v), m = boardMaps(f.rgb, f.w, f.h), k = f.w / v.videoWidth;
+      const pts = CAL_PTS.map(([x, y]) => applyH(this.Hi, x, y).map(q => q * k));
+      const H0 = ptsH(pts); if (!H0) return;
+      const s0 = boardScore(H0, m), ref = c.score || s0;
+      if (s0 > ref * .92) return;
+      const r = refineBoard(pts, m, 2);
+      if (r.score > Math.max(s0 * 1.05, ref * .8)) {
+        const sx = c.vw / v.videoWidth, sy = c.vh / v.videoHeight;
+        c.pts = r.pts.map(([x, y]) => [Math.round(x / k * sx * 10) / 10, Math.round(y / k * sy * 10) / 10]);
+        saveSettings(false); this.mask = null; this.flash('Kamera leicht verrutscht – Board neu ausgerichtet');
+      } else if (s0 < ref * .6) this.recal('Kamerabild hat sich verändert');
+    } catch (e) {}
+  },
+  /* Board ohne Zutun neu suchen (nach Zoom, Drehen oder Verrutschen); die 20 bleibt in derselben Richtung wie vorher */
+  recal(why) {
+    const v = $('#camlive'); if (!v || !v.videoWidth || this.cal) return false;
+    let ok = false;
+    try {
+      const f = this.grab(v), k = v.videoWidth / f.w, r = findBoard(f.rgb, f.w, f.h), c = S.set.camCal;
+      if (r && r.score > Math.max(.45, ((c && c.score) || .6) * .7)) {
+        let pts = r.pts;
+        if (c && c.pts && c.pts.length === 4) {
+          const Ho = ptsH(c.pts), dir = H => { const [x0, y0] = applyH(H, 0, 0), [x1, y1] = applyH(H, 0, -166); return Math.atan2(y1 - y0, x1 - x0); };
+          if (Ho) { const want = dir(Ho); let best = 9; for (let q = -4; q <= 4; q += 2) { const cand = q ? rotPts(r.pts, q) : r.pts, Hq = ptsH(cand); if (!Hq) continue; const d = Math.abs(Math.atan2(Math.sin(dir(Hq) - want), Math.cos(dir(Hq) - want))); if (d < best) { best = d; pts = cand; } } }
+        }
+        S.set.camCal = { vw: v.videoWidth, vh: v.videoHeight, pts: pts.map(([x, y]) => [Math.round(x * k * 10) / 10, Math.round(y * k * 10) / 10]), score: r.score };
+        saveSettings(false); this.mask = null; this.rotated = false; this.onBoard = 0; this.seen = null; ok = true;
+      }
+    } catch (e) {}
+    this.flash(why + (ok ? ' – Board automatisch neu erkannt' : ' – bitte Board neu kalibrieren'));
+    Cam.draw(); return ok;
+  },
+  /* aktuelles Kamerabild verkleinert als RGB */
+  grab(v, maxW = 640) {
+    const k = Math.min(1, maxW / v.videoWidth), w = Math.round(v.videoWidth * k), h = Math.round(v.videoHeight * k);
+    const c = this.gcv || (this.gcv = document.createElement('canvas')); c.width = w; c.height = h;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(v, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data, rgb = new Uint8Array(w * h * 3);
+    for (let i = 0, j = 0; i < d.length; i += 4, j += 3) { rgb[j] = d[i]; rgb[j + 1] = d[i + 1]; rgb[j + 2] = d[i + 2]; }
+    return { rgb, w, h };
+  },
+  /* Board automatisch finden und die vier Punkte setzen */
+  autoCal(quiet) {
+    const v = $('#camlive'); if (!this.cal || !v || !v.videoWidth) return;
+    this.cal.busy = true; Cam.draw();
+    setTimeout(() => {
+      let r = null;
+      try {
+        const f = this.grab(v), k = v.videoWidth / f.w; r = findBoard(f.rgb, f.w, f.h);
+        if (r) {
+          /* in voller Auflösung nachschärfen */
+          const F = this.grab(v, 1280), kF = F.w / v.videoWidth, mF = boardMaps(F.rgb, F.w, F.h);
+          const fin = refineBoard(r.pts.map(([x, y]) => [x * k * kF, y * k * kF]), mF, 1, .25);
+          r.pts = fin.pts.map(([x, y]) => [Math.round(x / kF * 10) / 10, Math.round(y / kF * 10) / 10]);
+          r.score = r.score;
+        }
+      } catch (e) { r = null; }
+      if (!this.cal) return;
+      this.cal.busy = false;
+      if (r) { this.cal.pts = r.pts; this.cal.score = r.score; toast(r.score > .55 ? 'Board gefunden – prüf kurz, ob die gelben Linien auf den Drähten und die Zahlen auf den Zahlen liegen' : 'Board unsicher gefunden – bitte Linien prüfen und Punkte nachziehen', r.score > .55 ? 'ok' : 'warn'); }
+      else if (!quiet) toast('Board nicht gefunden. Rück das Handy näher heran oder setz die vier Punkte von Hand.', 'warn');
+      Cam.draw();
+    }, 30);
+  },
+  /* Zuordnung um ein Feld drehen (falls die 20 woanders erkannt wurde) */
+  rotate(d) { if (this.cal && this.cal.pts.length === 4) { this.cal.pts = rotPts(this.cal.pts, d).map(p => p.map(q => Math.round(q * 10) / 10)); Cam.draw(); } },
   setState(t) { if (t !== this.state) { this.state = t; if (!this.msg) Cam.draw(); } },
   found(d) {
     const P = App.play;
@@ -1621,9 +1921,16 @@ const Auto = {
     x.beginPath();
     for (let i = 0; i < 20; i++) { const a = (i * 18 - 9) * Math.PI / 180, [u1, w1] = applyH(Hi, RING.obull * Math.sin(a), -RING.obull * Math.cos(a)), [u2, w2] = applyH(Hi, RING.dOut * Math.sin(a), -RING.dOut * Math.cos(a)); x.moveTo(u1, w1); x.lineTo(u2, w2); }
     x.stroke();
-    const [tx, ty] = applyH(Hi, 0, -198); x.fillStyle = '#fff'; x.font = `600 ${14 * px}px Inter,sans-serif`; x.textAlign = 'center'; x.fillText('20', tx, ty); x.textAlign = 'start';
+    /* Zahlen zum Vergleich mit den Zahlen auf dem Board */
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 3 * px; x.strokeStyle = 'rgba(0,0,0,.75)';
+    for (let i = 0; i < 20; i++) { const a = i * 18 * Math.PI / 180, [tx, ty] = applyH(Hi, 196 * Math.sin(a), -196 * Math.cos(a)); x.font = `700 ${(i ? 12 : 16) * px}px Inter,sans-serif`; x.fillStyle = i ? col : '#ffd600'; x.strokeText(SEG[i], tx, ty); x.fillText(SEG[i], tx, ty); }
+    x.textAlign = 'start'; x.textBaseline = 'alphabetic';
   },
-  startCal() { const c = S.set.camCal, v = $('#camlive'); this.cal = { pts: c && v && v.videoWidth === c.vw && v.videoHeight === c.vh ? c.pts.map(p => p.slice()) : [] }; this.stopLoop(); if (!S.set.camBig) { S.set.camBig = true; saveSettings(false); } Cam.draw(); },
+  startCal() {
+    const c = S.set.camCal, v = $('#camlive'); this.cal = { pts: c && v && v.videoWidth === c.vw && v.videoHeight === c.vh ? c.pts.map(p => p.slice()) : [] }; this.stopLoop(); if (!S.set.camBig) { S.set.camBig = true; saveSettings(false); } Cam.draw();
+    /* ohne alte Punkte gleich selbst suchen, sobald das Bild läuft */
+    if (!this.cal.pts.length) { let n = 0; const go = () => { const vv = $('#camlive'); if (!this.cal) return; if (vv && vv.videoWidth) this.autoCal(true); else if (n++ < 40) setTimeout(go, 250); }; setTimeout(go, 600); }
+  },
   tap(e) {
     if (!this.cal) return;
     const v = $('#camlive'); if (!v || !v.videoWidth) { toast('Warte, bis das Kamerabild läuft'); return; }
@@ -1650,7 +1957,9 @@ const Auto = {
     const v = $('#camlive'), pts = this.cal && this.cal.pts;
     if (!v || !pts || pts.length < 4 || !solveH(pts, CAL_PTS)) { toast('Bitte erst alle vier Punkte setzen', 'warn'); return; }
     this.cal = null;
-    S.set.camCal = { vw: v.videoWidth, vh: v.videoHeight, pts }; S.set.camAuto = true; this.mask = null; this.last = null; this.seen = null; this.onBoard = 0;
+    let score = 0; try { const f = this.grab(v), k = f.w / v.videoWidth, H0 = ptsH(pts.map(([x, y]) => [x * k, y * k])); if (H0) score = boardScore(H0, boardMaps(f.rgb, f.w, f.h)); } catch (e) {}
+    if (score < .25) toast('Die gelben Linien passen kaum zum Board – stimmt die Kalibrierung?', 'warn');
+    S.set.camCal = { vw: v.videoWidth, vh: v.videoHeight, pts, score }; S.set.camAuto = true; this.rotated = false; this.mask = null; this.last = null; this.seen = null; this.onBoard = 0;
     saveSettings(false); toast('Board kalibriert – Erkennung ist an', 'ok');
     Cam.draw();
   },
@@ -3359,7 +3668,7 @@ function viewSettings() {
       <label class="fld"><span>Bildquelle</span><select id="s-camsrc" data-ch="camsrc"><option value="local" ${S.set.camSrc !== 'phone' ? 'selected' : ''}>Kamera an diesem Gerät</option><option value="phone" ${S.set.camSrc === 'phone' ? 'selected' : ''}>Handy als Kamera (QR-Code)</option></select></label>
       ${S.set.camSrc === 'phone' ? `<p class="muted small">Tippe auf „Kamera testen“: Es erscheint ein QR-Code, den du mit dem Handy scannst. Das Bild läuft dann direkt übers WLAN zum Laptop, ohne Zusatz-App.</p>` : `<label class="fld"><span>Kamera</span><select id="s-camdev" data-ch="camdev">${Cam.devOpts()}</select></label>`}
       <div class="row gap wrap"><button class="btn sm" data-act="camtest">${icon('cam')} Kamera testen</button><button class="btn sm" data-act="camcal">${icon('crosshair')} Board kalibrieren${Auto.ready() ? ' (neu)' : ''}</button></div>
-      <p class="muted small"><b>Position:</b> Das Board sollte mindestens die Hälfte der Bildhöhe füllen. Handy ca. 60–100 cm vor dem Board, leicht seitlich unterhalb, fest stehend; notfalls mit dem Zoom-Regler heranzoomen und danach neu kalibrieren. Für die Erkennung die Kamera fest montieren, Board gut ausleuchten und einmal kalibrieren: Du tippst im Kamerabild auf die Mitte der Doppel 20, 6, 3 und 11. Danach zählt Oche jeden Dart selbst und fragt nach, wenn er nah an einem Draht steckt. Darts neben dem Board trägst du mit „Daneben“ ein, Fehler korrigierst du mit Rückgängig.</p>
+      <p class="muted small"><b>Position:</b> Das ganze Board samt Zahlenring sollte im Bild sein und mindestens die Hälfte der Bildhöhe füllen. Handy ca. 60–100 cm vor dem Board, leicht seitlich unterhalb, fest stehend; notfalls mit dem Zoom-Regler heranzoomen. Board gut ausleuchten und beim Kalibrieren noch keine Darts stecken lassen. Beim Kalibrieren sucht Oche das Board selbst (rote/grüne Ringe, Felder und die Zahlen für die Lage der 20). Du prüfst nur, ob die gelben Linien auf den Drähten und die gelben Zahlen auf den echten Zahlen liegen, sonst ziehst du die Punkte oder drehst mit ↺ ↻. Verrutscht die Kamera leicht oder änderst du den Zoom, richtet Oche das Board von selbst neu aus. Danach zählt Oche jeden Dart selbst und fragt nach, wenn er nah an einem Draht steckt. Darts neben dem Board trägst du mit „Daneben“ ein, Fehler korrigierst du mit Rückgängig.</p>
       <p class="muted small">${ARTIFACT ? 'In der Claude-Ansicht blockiert der Browser die Kamera. Live-Bild und Replay funktionieren in der Oche-HTML-Datei (unten unter „App“) oder auf deiner Oche-Website.' : 'Tipp: Handy oder Webcam seitlich vom Board in 1–2 m Abstand aufstellen. Im Spiel startet die Taste R das letzte Replay.'}</p></section>
     <section class="card"><h3>Ton & Ansage</h3>${tog('sound', 'Soundeffekte')}${tog('caller', 'Score-Ansage per Sprachausgabe')}
       <div class="lbl">Sprache der Ansage</div>${chips('callLang', [['de', 'Deutsch'], ['en', 'Englisch („One hundred and eighty!“)']])}
@@ -3702,10 +4011,12 @@ const ACT = {
   pcgo() { PhoneCam.go(); },
   camcal() { if (!App.play) { Cam.testing = true; Cam.err = ''; Cam.sync(); } Auto.startCal(); },
   calback() { if (Auto.cal) { Auto.cal.pts.pop(); Cam.draw(); } },
+  calauto() { Auto.autoCal(); },
+  calrot(el) { Auto.rotate(+el.dataset.d || 1); },
   calstop() { Auto.cal = null; Cam.draw(); },
   calok() { Auto.finishCal(); },
   camauto() {
-    if (!Auto.ready()) { toast('Erst das Board kalibrieren: tippe die vier Punkte an'); Auto.startCal(); return; }
+    if (!Auto.ready()) { toast('Erst das Board kalibrieren – Oche sucht es gleich selbst'); Auto.startCal(); return; }
     S.set.camAuto = !S.set.camAuto; saveSettings(false);
     const P = App.play;
     if (S.set.camAuto && P && P.kind === 'x01' && P.m.cfg.input !== 'darts') { S.set.input = 'darts'; P.m.cfg.input = 'darts'; P.input = ''; persistPlay(); renderX01(); toast('Auto-Erkennung an – Eingabe auf Einzeldarts umgestellt', 'ok'); }
@@ -3753,7 +4064,7 @@ const CH = {
   snum: el => { const v = +el.value; if (v > 0) { S.set[el.dataset.k] = v; saveSettings(); } },
   stog: el => { const k = el.dataset.k; S.set[k] = el.checked; saveSettings(); if (k === 'camReplay') { if (el.checked) Cam.begin(); else Cam.mark(null); } if (k === 'cam' || k === 'camAuto') Cam.sync(); },
   camsrc: el => { S.set.camSrc = el.value === 'phone' ? 'phone' : 'local'; saveSettings(false); if (S.set.camSrc === 'local') Link.drop(); Cam.restart(); render(); },
-  camzoom: el => { S.set.camZoom = +el.value; Cam.applyZoom(); if (S.set.camCal && !Auto.cal) toast('Zoom geändert – bitte neu kalibrieren', 'warn'); Auto.mask = null; saveSettings(false); },
+  camzoom: el => { S.set.camZoom = +el.value; Cam.applyZoom(); Auto.mask = null; saveSettings(false); clearTimeout(Auto.zt); if (S.set.camCal && !Auto.cal) Auto.zt = setTimeout(() => Auto.recal('Zoom geändert'), 1500); },
   camdev: el => { S.set.camDev = el.value; saveSettings(false); if (Cam.stream || Cam.err) Cam.restart(); },
   camfile: el => { const f = el.files && el.files[0]; if (!f) return; Cam.add(f, 'Eigenes Video', 0); el.value = ''; Cam.replay(); },
   import: el => { const f = el.files && el.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => importData(String(r.result)); r.readAsText(f); el.value = ''; }
@@ -3823,7 +4134,8 @@ document.addEventListener('keydown', e => {
     }
   }
 });
-window.addEventListener('hashchange', () => { if (!App.play) render(); });
+/* Zurück-Taste des Browsers: während eines laufenden Spiels bleibt das Spiel stehen, nach dem Spielende geht es normal weiter */
+window.addEventListener('hashchange', () => { const P = App.play; if (P && ((P.kind === 'x01' && P.m && P.m.over) || (P.kind === 'tg' && P.g && P.g.over))) App.play = null; if (!App.play) render(); });
 
 /* Desktop-App (nur im Claude-Desktop verfügbar) */
 async function checkDesk() {
