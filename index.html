@@ -1245,6 +1245,9 @@ const Caller = {
     return `<option value="">Automatisch${best ? ' – ' + esc(best.name) : ''}</option>` + vs.map(v => `<option value="${esc(v.name)}" ${v.name === S.set.callVoice ? 'selected' : ''}>${esc(v.name)}</option>`).join('');
   },
   pro() { return S.set.callStyle !== 'calm'; },
+  /* Caller-Stile: Faktoren auf Tempo (rf) und Tonhöhe (pf); „stretch“ dehnt die Höhepunkte zusätzlich */
+  STYLES: { pro: { rf: .94, pf: .86, stretch: .85 }, crisp: { rf: 1.12, pf: 1.04, stretch: 1.1 } },
+  sty() { return this.STYLES[S.set.callStyle] || this.STYLES.pro; },
   /* Name so, wie der Caller ihn ausspricht – Klammerzusätze weg, Standardname „Ich“ wird nicht genannt */
   nm(pl) { if (!pl || !S.set.callNames) return ''; const n = String(pl.name || '').replace(/\(.*?\)/g, '').trim(); return /^(ich|gast|me)$/i.test(n) ? '' : n; },
   /* segs: [{ t, rate, pitch, vol }] – jedes Stück wird einzeln gesprochen, das gibt die typischen Caller-Pausen */
@@ -1257,7 +1260,8 @@ const Caller = {
       segs.filter(s => s && s.t).forEach(s => {
         const u = new SpeechSynthesisUtterance(s.t);
         u.lang = v ? v.lang : lang; if (v) u.voice = v;
-        u.rate = pro ? (s.rate ?? 1) : 1.02; u.pitch = pro ? (s.pitch ?? 1) : 1; u.volume = s.vol ?? 1;
+        const st = this.sty(), r = s.rate ?? 1, hi = r < .8 ? st.stretch : 1;
+        u.rate = pro ? Math.max(.5, r * st.rf * hi) : 1.02; u.pitch = pro ? Math.min(2, (s.pitch ?? 1) * st.pf) : 1; u.volume = s.vol ?? 1;
         speechSynthesis.speak(u);
       });
     } catch (e) {}
@@ -1268,6 +1272,7 @@ const Caller = {
     const en = this.lang() === 'en', H = this.hundred();
     if (bust) return this.speak([{ t: en ? 'No score.' : 'Überworfen.', rate: .9, pitch: .85 }], force, cut);
     if (v === 0) return this.speak([{ t: 'No score.', rate: .92, pitch: .88 }], force, cut);
+    if (v === 26) return this.speak([{ t: en ? 'Washing machine!' : 'Waschmaschine!', rate: .85, pitch: 1.05 }], force, cut);
     if (!this.pro() || v < 100) {
       const p = v >= 85 ? 1.1 : v >= 60 ? 1.05 : v < 26 ? .92 : .98;
       return this.speak([{ t: String(v) + (v >= 60 ? '!' : '.'), rate: v >= 60 ? .95 : 1, pitch: p }], force, cut);
@@ -3831,7 +3836,7 @@ function viewSettings() {
       <p class="muted small">${ARTIFACT ? 'In der Claude-Ansicht blockiert der Browser die Kamera. Live-Bild und Replay funktionieren in der Oche-HTML-Datei (unten unter „App“) oder auf deiner Oche-Website.' : 'Tipp: Handy oder Webcam seitlich vom Board in 1–2 m Abstand aufstellen. Im Spiel startet die Taste R das letzte Replay.'}</p></section>
     <section class="card"><h3>Ton & Ansage</h3>${tog('sound', 'Soundeffekte')}${tog('caller', 'Score-Ansage per Sprachausgabe')}
       <div class="lbl">Sprache der Ansage</div>${chips('callLang', [['de', 'Deutsch'], ['en', 'Englisch („One hundred and eighty!“)']])}
-      <div class="lbl">Stil</div>${chips('callStyle', [['pro', 'Profi-Caller – mit Emotion'], ['calm', 'Sachlich']])}
+      <div class="lbl">Stil</div>${chips('callStyle', [['pro', 'Arena – rau und lang gezogen'], ['crisp', 'Klar – knackig und präzise'], ['calm', 'Sachlich']])}
       <label class="fld"><span>Stimme</span><select id="s-callvoice" data-ch="callvoice">${Caller.voiceOpts()}</select></label>
       ${tog('callRest', 'Restpunkte ansagen („Paul, du brauchst 40“)')}${tog('callNames', 'Spielernamen nennen („Paul beginnt. Game on!“)')}${tog('callCrowd', 'Publikum jubelt bei 180, Match-Sieg und 100+-Finishes')}
       <p class="muted small">Tipp: Die natürlichsten Stimmen heißen „Natural“, „Online“, „Premium“ oder „Erweitert“. Am Laptop klingen sie in Edge am besten, am iPhone lassen sich unter Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen bessere Stimmen kostenlos laden.</p>
