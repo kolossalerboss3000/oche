@@ -1127,7 +1127,7 @@ const Cam = {
     tag.innerHTML = isRep ? `${icon('replay')}<span>Replay · ${esc(c.label)}${this.rate !== 1 ? ' · ' + String(this.rate).replace('.', ',') + '×' : ''}</span>`
       : Auto.cal ? `${icon('crosshair')}<span>Tippe auf die Mitte der ${CAL_TXT[Auto.cal.pts.length]} · ${Auto.cal.pts.length + 1}/4</span>`
       : Auto.msg ? `${icon('target')}<span>${esc(Auto.msg)}</span>`
-      : `<i></i>Live${S.set.camAuto && Auto.ready() ? ' · Auto-Erkennung' : ''}${this.rec ? ' · Replay an' : ''}`;
+      : `<i></i>Live${S.set.camAuto && Auto.ready() ? ' · Erkennung: ' + (Auto.timer ? Auto.state || 'startet' : 'aus') : ''}${this.rec ? ' · Replay an' : ''}`;
     if (Auto.cal) tag.hidden = false;
     const n = this.clips.length;
     bar.innerHTML = Auto.cal ? `<button class="btn sm" data-act="calback" ${Auto.cal.pts.length ? '' : 'disabled'}>${icon('undo')}<span class="lb">Punkt zurück</span></button><span class="sp"></span><button class="btn sm" data-act="calstop">Abbrechen</button>`
@@ -1260,12 +1260,16 @@ function applyH(H, x, y) { const w = H[6] * x + H[7] * y + H[8]; return [(H[0] *
 const CAL_PTS = [[0, -166], [166, 0], [0, 166], [-166, 0]];
 const CAL_TXT = ['Doppel 20 (oben)', 'Doppel 6 (rechts)', 'Doppel 3 (unten)', 'Doppel 11 (links)'];
 /* Farbabstand zweier RGB-Frames an Pixel i (größte Kanal-Differenz) */
-function pxDiff(a, b, i) { const j = i * 3; return Math.max(Math.abs(a[j] - b[j]), Math.abs(a[j + 1] - b[j + 1]), Math.abs(a[j + 2] - b[j + 2])); }
+function pxDiff(a, b, i, o) { const j = i * 3; return o ? Math.max(Math.abs(a[j] - b[j] - o[0]), Math.abs(a[j + 1] - b[j + 1] - o[1]), Math.abs(a[j + 2] - b[j + 2] - o[2])) : Math.max(Math.abs(a[j] - b[j]), Math.abs(a[j + 1] - b[j + 1]), Math.abs(a[j + 2] - b[j + 2])); }
+/* mittlere Helligkeitsverschiebung je Farbkanal im Boardbereich (Belichtungsautomatik der Kamera ausgleichen) */
+function chanOffset(a, b, mask) { const o = [0, 0, 0]; let n = 0; for (let i = 0; i < mask.length; i += 3) if (mask[i]) { const j = i * 3; o[0] += a[j] - b[j]; o[1] += a[j + 1] - b[j + 1]; o[2] += a[j + 2] - b[j + 2]; n++; } return n ? o.map(v => v / n) : o; }
 /* veränderte Fläche gegenüber der Referenz (RGB-Frames w×h, Maske = Boardbereich):
    größtes Teilstück plus nahe Teilstücke (Schaft und Flight zerfallen oft in mehrere Stücke) */
-function dartBlob(g, ref, mask, w, h, thr = 24) {
-  const N = w * h, on = new Uint8Array(N); let cnt = 0;
-  for (let i = 0; i < N; i++) if (mask[i] && pxDiff(g, ref, i) > thr) { on[i] = 1; cnt++; }
+function dartBlob(g, ref, mask, w, h, thr = 24, off = null) {
+  const N = w * h, raw = new Uint8Array(N), on = new Uint8Array(N); let cnt = 0;
+  for (let i = 0; i < N; i++) if (mask[i] && pxDiff(g, ref, i, off) > thr) raw[i] = 1;
+  /* Rauschpunkte entfernen: ein Pixel zählt nur mit mindestens 2 veränderten Nachbarn */
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (!raw[i]) continue; const n = raw[i - 1] + raw[i + 1] + raw[i - w] + raw[i + w] + raw[i - w - 1] + raw[i - w + 1] + raw[i + w - 1] + raw[i + w + 1]; if (n >= 2) { on[i] = 1; cnt++; } }
   if (!cnt) return { cnt, pts: null };
   const seen = new Uint8Array(N), stack = [], comps = [];
   for (let i = 0; i < N; i++) {
@@ -1312,10 +1316,10 @@ function segCands(bx, by, r = 4) {
 }
 /* AUTO-CORE-END */
 const Auto = {
-  timer: 0, cv: null, ctx: null, w: 0, h: 0, sc: 1, vw: 0, mask: null, mcnt: 1, ref: null, prev: null, clean: null, onBoard: 0, still: 0, H: null, Hi: null, cal: null, last: null, busy: false, msg: '', mt: 0,
+  timer: 0, noise: 6, state: '', seen: null, seenN: 0, cv: null, ctx: null, w: 0, h: 0, sc: 1, vw: 0, mask: null, mcnt: 1, ref: null, prev: null, clean: null, onBoard: 0, still: 0, H: null, Hi: null, cal: null, last: null, busy: false, msg: '', mt: 0,
   ready() { const c = S.set.camCal; return !!(c && Array.isArray(c.pts) && c.pts.length === 4); },
   want() { return !!(S.set.camAuto && this.ready() && Cam.stream && !this.cal && Cam.wanted()); },
-  sync() { if (this.want()) { if (!this.timer) { this.ref = this.prev = this.clean = this.mask = null; this.onBoard = 0; this.still = 0; this.timer = setInterval(() => this.tick(), 120); } } else this.stopLoop(); },
+  sync() { if (this.want()) { if (!this.timer) { this.ref = this.prev = this.clean = this.mask = this.seen = null; this.onBoard = 0; this.still = 0; this.timer = setInterval(() => this.tick(), 120); } } else this.stopLoop(); },
   stopLoop() { clearInterval(this.timer); this.timer = 0; },
   homs() {
     const v = $('#camlive'), c = S.set.camCal; if (!v || !v.videoWidth || !this.ready()) return false;
@@ -1331,13 +1335,17 @@ const Auto = {
     this.cv.width = this.w; this.cv.height = this.h;
     const m = new Uint8Array(this.w * this.h); let c = 0;
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) { const [bx, by] = applyH(this.H, (x + .5) * this.sc, (y + .5) * this.sc); if (Math.hypot(bx, by) < 182) { m[y * this.w + x] = 1; c++; } }
-    this.mask = m; this.mcnt = Math.max(1, c); this.warm = Date.now() + 4000;
+    this.mask = m; this.mcnt = Math.max(1, c); this.warm = Date.now() + 2000;
     return true;
   },
   gray(v) {
     this.ctx.drawImage(v, 0, 0, this.w, this.h);
     const d = this.ctx.getImageData(0, 0, this.w, this.h).data, g = new Uint8Array(this.w * this.h * 3);
-    for (let i = 0, j = 0; j < g.length; i += 4, j += 3) { g[j] = d[i]; g[j + 1] = d[i + 1]; g[j + 2] = d[i + 2]; }
+    const w = this.w, h = this.h;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const x0 = x ? x - 1 : x, x1 = x < w - 1 ? x + 1 : x, y0 = y ? y - 1 : y, y1 = y < h - 1 ? y + 1 : y, j = (y * w + x) * 3;
+      for (let c = 0; c < 3; c++) g[j + c] = (d[(y0 * w + x0) * 4 + c] + d[(y0 * w + x1) * 4 + c] + d[(y1 * w + x0) * 4 + c] + d[(y1 * w + x1) * 4 + c] + 4 * d[(y * w + x) * 4 + c]) >> 3;
+    }
     return g;
   },
   tick() {
@@ -1346,36 +1354,50 @@ const Auto = {
     let g; try { g = this.gray(v); } catch (e) { return; }
     const N = this.w * this.h, M = this.mask;
     if (!this.ref) { this.ref = this.prev = this.clean = g; return; }
-    let mot = 0; for (let i = 0; i < N; i++) if (M[i] && pxDiff(g, this.prev, i) > 22) mot++;
+    /* Bewegung gegenüber dem letzten Frame, Schwelle passt sich dem Bildrauschen der Kamera an */
+    const thr = Math.max(18, Math.min(60, this.noise * 3 + 8)), off = chanOffset(g, this.prev, M);
+    let mot = 0, hist = new Uint32Array(64), mc = 0;
+    for (let i = 0; i < N; i++) if (M[i]) { const d = pxDiff(g, this.prev, i, off); if (d > thr) mot++; if ((i & 7) === 0) { hist[Math.min(63, d | 0)]++; mc++; } }
     this.prev = g;
-    if (mot > this.mcnt * .003) { this.still = 0; return; }
+    if (mot > this.mcnt * .01) { this.still = 0; this.setState('Bewegung …'); return; }
+    /* Rauschen schätzen (95-%-Wert der Frame-Unterschiede bei ruhigem Bild) */
+    { let acc = 0, q = 0; for (; q < 64; q++) { acc += hist[q]; if (acc >= mc * .95) break; } this.noise = this.noise * .8 + q * .2; }
     if (++this.still < 3) return;
-    const { cnt, pts } = dartBlob(g, this.ref, M, this.w, this.h);
-    const frac = cnt / this.mcnt;
-    if (frac < .002) { if (this.still > 40) { this.ref = g; if (!this.onBoard) this.clean = g; this.still = 3; } return; }
-    const ref = this.ref; this.ref = g;
-    /* Anlaufphase (Belichtung, Video-Qualität) oder verstreute Änderungen statt einer Dart-Fläche: nur Referenz erneuern */
-    if (Date.now() < this.warm || !pts || pts.length / 2 < cnt * .5) { this.clean = this.onBoard ? this.clean : g; return; }
-    if (frac > .15) { this.onBoard = 0; this.flash('Großes Bild-Update – bereit'); return; }
-    /* Darts gezogen? Dann sieht die Fläche jetzt wieder aus wie das leere Board */
-    if (pts && this.clean && blobDiff(g, this.clean, pts, this.w) < blobDiff(ref, this.clean, pts, this.w) * .6) {
-      this.onBoard = 0; this.clean = g; this.last = null; this.draw(); this.flash('Darts gezogen – bereit'); return;
+    const o2 = chanOffset(g, this.ref, M);
+    const { cnt, pts } = dartBlob(g, this.ref, M, this.w, this.h, thr + 4, o2);
+    const frac = cnt / this.mcnt, ref = this.ref;
+    if (cnt < 15 || !pts || pts.length / 2 < 12) {
+      if (this.still > 40) { this.ref = g; if (!this.onBoard) this.clean = g; this.still = 3; }
+      this.setState(this.onBoard ? `${this.onBoard} Dart${this.onBoard > 1 ? 's' : ''} im Board` : 'bereit');
+      return;
     }
-    const tip = pts && dartTip(pts);
-    if (!tip || tip.n < 12) return;
+    this.ref = g;
+    if (Date.now() < this.warm) { if (!this.onBoard) this.clean = g; return; }
+    if (frac > .2) { this.onBoard = 0; this.seen = null; this.clean = g; this.flash('Bild hat sich stark verändert – bereit'); return; }
+    /* Darts gezogen? Dann sieht die Fläche jetzt wieder aus wie das leere Board */
+    let ov = 0; if (this.seen) { for (let i = 0; i < pts.length; i += 2) if (this.seen.has(pts[i + 1] * this.w + pts[i])) ov++; ov /= pts.length / 2; }
+    if (this.onBoard && ((ov > .6 && pts.length / 2 > this.seenN * .7) || (this.clean && blobDiff(g, this.clean, pts, this.w) < blobDiff(ref, this.clean, pts, this.w) * .6))) {
+      this.onBoard = 0; this.seen = null; this.clean = g; this.last = null; this.draw(); this.flash('Darts gezogen – bereit'); return;
+    }
+    const tip = dartTip(pts);
+    if (!tip) return;
     this.onBoard++;
+    if (!this.seen) { this.seen = new Set(); this.seenN = 0; }
+    this.seenN += pts.length / 2;
+    for (let i = 0; i < pts.length; i += 2) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) this.seen.add((pts[i + 1] + dy) * this.w + pts[i] + dx);
     const ix = (tip.x + .5) * this.sc, iy = (tip.y + .5) * this.sc, [bx, by] = applyH(this.H, ix, iy);
     const cands = segCands(bx, by), sure = cands.length === 1 && tip.elong > 2.2;
     this.last = { ix, iy, sure };
     this.draw();
     this.found({ k: cands[0], x: bx, y: by, sure, cands });
   },
+  setState(t) { if (t !== this.state) { this.state = t; if (!this.msg) Cam.draw(); } },
   found(d) {
     const P = App.play;
     if (!P) { this.flash('Erkannt: ' + (d.sure ? segLabel(d.k) : d.cands.map(segLabel).join(' oder ') + ' ?')); return; }
     const ok = P.kind === 'x01' ? !curIsBot() && !P.m.pending && !P.m.over && !P.busy
       : P.kind === 'tg' && !P.g.over && !P.busy && P.g.players[P.g.turn].kind !== 'bot' && TG[P.g.type].input(P.g.players[P.g.turn].s, P.g.cfg) === 'dart';
-    if (!ok || $('#modal-root').children.length || $('#legov')) return;
+    if (!ok || $('#modal-root').children.length || $('#legov')) { this.flash('Erkannt: ' + segLabel(d.k) + ' – gerade nicht zählbar'); return; }
     if (d.sure) this.apply(d); else this.ask(d);
   },
   apply(d) {
@@ -1827,10 +1849,26 @@ function formatTxt(c) {
   return c.format === 'sets' ? `${fb} ${c.sets} Sets (${fb} ${c.legsPerSet} Legs)` : `${fb} ${c.legs} Legs`;
 }
 
+/* Wie viele Darts einer Aufnahme können höchstens auf ein Finish-Doppel gegangen sein?
+   Ein Doppelversuch geht nur, solange der Rest mit einem Dart checkbar ist (2–40 gerade oder 50).
+   Der Rest fällt in der Aufnahme von rem auf rem − score, also zählen nur Reste in diesem Bereich. */
+const ONE_DART = DARTS.map(d => d[1]);
+function maxDblAttempts(rem, score, out = 'double', bust = false) {
+  if (out === 'straight') return 0;
+  const lo = bust ? 2 : Math.max(2, rem - score);
+  for (let k = 0; k <= 2; k++) {
+    /* mit k Darts von rem auf einen checkbaren Rest r ≥ lo kommen */
+    const reach = new Set([0]);
+    for (let i = 0; i < k; i++) { const nx = new Set(); for (const a of reach) for (const v of ONE_DART) nx.add(a + v); reach.clear(); nx.forEach(v => reach.add(v)); }
+    for (const a of reach) { const r = rem - a; if (r >= lo && r <= rem && oneDartFinish(r, out)) return 3 - k; }
+  }
+  return 0;
+}
+
 /* ===== Laufendes X01-Spiel: Steuerung ===== */
 function startX01(cfg) {
   Cam.reset();
-  if (S.set.cam && S.set.camAuto && Auto.ready() && cfg.input !== 'darts') cfg.input = 'darts'; /* Erkennung liefert Einzeldarts */
+  if (S.set.cam && S.set.camAuto && Auto.ready()) cfg.input = 'darts'; /* Erkennung liefert Einzeldarts */
   const m = X.create(cfg);
   App.play = { kind: 'x01', m, undo: [], input: '', mult: 1, token: 0, busy: false, bots: {}, showStats: false };
   m.players.forEach((pl, i) => { if (pl.kind === 'bot') App.play.bots[i] = makeBot(pl); });
@@ -1850,6 +1888,7 @@ function persistPlay() {
 function resumePlay() {
   Cam.reset();
   const c = S.cur; if (!c) return;
+  if (c.kind === 'x01' && S.set.cam && S.set.camAuto && Auto.ready()) c.m.cfg.input = 'darts';
   if (c.kind === 'x01') {
     App.play = { kind: 'x01', m: c.m, undo: c.undo || [], input: '', mult: 1, token: 0, busy: false, bots: {} };
     c.m.players.forEach((pl, i) => { if (pl.kind === 'bot') App.play.bots[i] = makeBot(pl); });
@@ -1920,14 +1959,14 @@ async function submitVisitScore(score) {
     const r = await askCheckout(rem, md, out);
     if (!r) return;
     n = r.n; d = r.d;
-  } else if (out !== 'straight' && md && c.inn[p] !== false) {
-    const mx = md === 1 ? 3 : md === 2 ? 2 : 1;
-    const ask = S.set.askDbl === 'always' || (S.set.askDbl === 'smart' && mx >= 2);
+  } else if (out !== 'straight' && md && c.inn[p] !== false && maxDblAttempts(rem, score, out, bust)) {
+    const mx = maxDblAttempts(rem, score, out, bust);
+    const ask = S.set.askDbl === 'always' || (S.set.askDbl === 'smart' && mx >= 1);
     if (ask) {
-      const r = await modal({ title: 'Darts auf Doppel?', html: `<p class="muted">Rest vor der Aufnahme: <b>${rem}</b></p><div class="bigchoice">${Array.from({ length: mx + 1 }, (_, i) => `<button class="btn" data-mv="${i}">${i}</button>`).join('')}</div>`, buttons: [] });
+      const r = await modal({ title: 'Darts auf Doppel?', html: `<p class="muted">Rest vor der Aufnahme: <b>${rem}</b>, danach <b>${bust ? rem : rem - score}</b>. Wie viele Darts gingen auf ein Doppel, um zu checken?</p><div class="bigchoice">${Array.from({ length: mx + 1 }, (_, i) => `<button class="btn" data-mv="${i}">${i}</button>`).join('')}</div>`, buttons: [] });
       if (r == null) return;
       d = +r;
-    } else if (S.set.askDbl === 'never') d = md === 1 ? 3 : md === 2 ? 1 : 0;
+    } else if (S.set.askDbl === 'never') d = Math.min(mx, oneDartFinish(rem, out) ? 3 : 1);
   }
   if (bust && score > rem) toast('Überworfen – Bust!', 'warn');
   pushUndo();
@@ -3347,6 +3386,7 @@ const ACT = {
   profiles: () => profilesModal(),
   cam() {
     S.set.cam = !S.set.cam; saveSettings(false); Cam.sync();
+    { const P = App.play; if (S.set.cam && S.set.camAuto && Auto.ready() && P && P.kind === 'x01' && P.m.cfg.input !== 'darts') { P.m.cfg.input = 'darts'; P.input = ''; persistPlay(); } }
     const P = App.play; if (P && P.kind === 'x01') renderX01(); else if (P && P.kind === 'tg') renderTG();
   },
   camclose() { if (App.play) ACT.cam(); else { Cam.testing = false; Cam.sync(); } },
