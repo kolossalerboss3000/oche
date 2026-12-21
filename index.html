@@ -952,7 +952,7 @@ const LS = {
 const DEF = {
   name: 'Ich', goalAvg: 60, goalCo: 30, accent: 'red', accentC: '#e5383b', skin: 'night', bgMotif: 'board', bgPos: 'right', bgOpa: 8, bgSpin: true, bgSpeed: 'mid', surf: 'glass', radius: 'normal', font: 'barlow', boardSkin: 'classic', fx: true,
   input: 'visit', padStyle: 'pad', askDbl: 'smart', hints: true, legConfirm: true,
-  sound: true, caller: false, callLang: 'de', callRest: true, callStyle: 'pro', callVoice: '', callNames: true, callCrowd: true,
+  sound: true, caller: false, callLang: 'en', callRest: true, callStyle: 'pro', callVoice: '', callNames: true, callCrowd: true,
   botSpeed: 'normal',
   cam: false, camReplay: true, camDev: '', camBig: false, camPos: null, camAuto: false, camCal: null, camSrc: 'local', camPeer: '',
   x01: { start: 501, inMode: 'straight', outMode: 'double', format: 'legs', bestOf: false, legs: 3, sets: 3, legsPerSet: 3, starter: 'me', handicap: false, opps: [{ kind: 'bot', bot: 'b55' }] },
@@ -965,6 +965,8 @@ function loadSettings() {
      Nur wer die Quelle selbst umgestellt hat (camSrcSet), behält die eingebaute Kamera. */
   const touch = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || '');
   if (!touch && !s.camSrcSet) s.camSrc = 'phone';
+  /* Ansage ist standardmäßig Englisch wie bei Profi-Turnieren; nur eine selbst gewählte Sprache bleibt */
+  if (!s.callLangSet) s.callLang = 'en';
   return Object.assign({}, DEF, s, { x01: Object.assign({}, DEF.x01, s.x01 || {}), tr: Object.assign({}, s.tr || {}) });
 }
 
@@ -3835,7 +3837,7 @@ function viewSettings() {
       <p class="muted small"><b>Position:</b> Das ganze Board samt Zahlenring sollte im Bild sein und mindestens die Hälfte der Bildhöhe füllen. Handy ca. 60–100 cm vor dem Board, leicht seitlich unterhalb, fest stehend; notfalls mit dem Zoom-Regler heranzoomen. Board gut ausleuchten und beim Kalibrieren noch keine Darts stecken lassen. Beim Kalibrieren sucht Oche das Board selbst (rote/grüne Ringe, Felder und die Zahlen für die Lage der 20). Du prüfst nur, ob die gelben Linien auf den Drähten und die gelben Zahlen auf den echten Zahlen liegen, sonst ziehst du die Punkte oder drehst mit ↺ ↻. Verrutscht die Kamera leicht oder änderst du den Zoom, richtet Oche das Board von selbst neu aus. Danach zählt Oche jeden Dart selbst und fragt nach, wenn er nah an einem Draht steckt. Darts neben dem Board trägst du mit „Daneben“ ein, Fehler korrigierst du mit Rückgängig.</p>
       <p class="muted small">${ARTIFACT ? 'In der Claude-Ansicht blockiert der Browser die Kamera. Live-Bild und Replay funktionieren in der Oche-HTML-Datei (unten unter „App“) oder auf deiner Oche-Website.' : 'Tipp: Handy oder Webcam seitlich vom Board in 1–2 m Abstand aufstellen. Im Spiel startet die Taste R das letzte Replay.'}</p></section>
     <section class="card"><h3>Ton & Ansage</h3>${tog('sound', 'Soundeffekte')}${tog('caller', 'Score-Ansage per Sprachausgabe')}
-      <div class="lbl">Sprache der Ansage</div>${chips('callLang', [['de', 'Deutsch'], ['en', 'Englisch („One hundred and eighty!“)']])}
+      <div class="lbl">Sprache der Ansage</div>${chips('callLang', [['en', 'Englisch („One hundred and eighty!“)'], ['de', 'Deutsch']])}
       <div class="lbl">Stil</div>${chips('callStyle', [['pro', 'Arena – rau und lang gezogen'], ['crisp', 'Klar – knackig und präzise'], ['calm', 'Sachlich']])}
       <label class="fld"><span>Stimme</span><select id="s-callvoice" data-ch="callvoice">${Caller.voiceOpts()}</select></label>
       ${tog('callRest', 'Restpunkte ansagen („Paul, du brauchst 40“)')}${tog('callNames', 'Spielernamen nennen („Paul beginnt. Game on!“)')}${tog('callCrowd', 'Publikum jubelt bei 180, Match-Sieg und 100+-Finishes')}
@@ -4146,7 +4148,7 @@ const ACT = {
   histmore() { App.histN += 15; render(); },
   gset(el) { const k = el.dataset.k; S.set[k] = el.dataset.v; applyTheme(); saveSettings(); render(); },
   greset() { Object.assign(S.set, clone(GFX_DEF)); applyTheme(); saveSettings(); render(); toast('Design zurückgesetzt', 'ok'); },
-  sset(el) { const k = el.dataset.k; S.set[k] = el.dataset.v; if (k === 'accent') applyAccent(); saveSettings(); render(); },
+  sset(el) { const k = el.dataset.k; S.set[k] = el.dataset.v; if (k === 'callLang') S.set.callLangSet = true; if (k === 'accent') applyAccent(); saveSettings(); render(); },
   testcall() { if (!Caller.demo()) toast('Dieser Browser unterstützt keine Sprachausgabe', 'warn'); },
   exportjson() { saveFile(`oche-backup-${dayKey(Date.now())}.json`, exportPayload(), 'application/json'); },
   exportcsv() { saveFile(`oche-statistik-${dayKey(Date.now())}.csv`, csvExport(), 'text/csv'); },
