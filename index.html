@@ -258,6 +258,7 @@ input[type=range]{width:100%;accent-color:var(--ac);min-height:36px}
 .iconbtn.on{border-color:var(--ac);color:var(--ac)}
 .camqr{display:flex;gap:12px;align-items:center}.camqr img,.camqr svg{width:132px;height:132px;background:#fff;border-radius:calc(8px*var(--rk));padding:6px;flex:none}
 .phonecam{position:fixed;inset:0;background:#000;color:#fff;display:flex;flex-direction:column;z-index:200}.phonecam video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}.phonecam .pcbar{padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:grid;gap:10px;background:var(--card)}.phonecam .pcst{font-weight:600}
+.camzoom{display:inline-flex;align-items:center;gap:6px;min-width:120px;flex:1;max-width:220px;color:var(--ink2)}.camzoom input{min-height:32px}
 .cliplist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
 .cliplist li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:calc(12px*var(--rk));background:var(--bg2);border:1px solid var(--line)}
 .cliplist li span{flex:1;min-width:0}.cliplist small{display:block;color:var(--ink3)}
@@ -1188,7 +1189,7 @@ const Cam = {
       d = document.createElement('div'); d.id = 'camdock'; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Kamera');
       d.innerHTML = `<div class="camv"><video id="camlive" muted playsinline autoplay></video><video id="camrep" playsinline controls hidden></video><canvas id="camov"></canvas><div id="cammsg" class="cammsg" hidden></div><span id="camtag" class="camtag"></span></div><div id="cambar" class="cambar"></div>`;
       document.body.append(d);
-      d.querySelector('#camov').addEventListener('pointerdown', e => Auto.tap(e));
+      const ov = d.querySelector('#camov'); ov.addEventListener('pointerdown', e => Auto.tap(e)); ov.addEventListener('pointermove', e => Auto.move(e)); ov.addEventListener('pointerup', () => Auto.up()); ov.addEventListener('pointercancel', () => Auto.up());
       const rep = d.querySelector('#camrep');
       rep.addEventListener('loadedmetadata', () => { if (rep.duration === Infinity) { rep.currentTime = 1e101; rep.addEventListener('timeupdate', function f() { rep.removeEventListener('timeupdate', f); rep.currentTime = 0; }); } });
     }
@@ -1207,7 +1208,7 @@ const Cam = {
       const v = S.set.camDev ? { deviceId: { exact: S.set.camDev } } : { facingMode: { ideal: 'environment' } };
       const st = await navigator.mediaDevices.getUserMedia({ video: Object.assign(v, { width: { ideal: 1280 }, height: { ideal: 720 } }), audio: false });
       if (!this.wanted()) { st.getTracks().forEach(t => t.stop()); return; }
-      this.stream = st; this.begin(); this.listDevs();
+      this.stream = st; this.begin(); this.listDevs(); this.applyZoom();
     } catch (e) {
       const n = e && e.name;
       this.err = n === 'NotAllowedError' || n === 'SecurityError' ? (ARTIFACT ? 'blocked' : 'denied') : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'none' : 'fail';
@@ -1223,6 +1224,11 @@ const Cam = {
     Auto.stopLoop();
   },
   restart() { this.stop(); this.err = ''; this.sync(); },
+  /* Echter Kamera-Zoom (wenn die Kamera ihn anbietet, z. B. viele Handys und manche Webcams) */
+  track() { return this.stream && this.stream !== Link.stream ? this.stream.getVideoTracks()[0] : null; },
+  zoomCap() { try { const t = this.track(), c = t && t.getCapabilities && t.getCapabilities().zoom; return c && c.max > c.min ? c : null; } catch (e) { return null; } },
+  zoomHTML() { const c = this.zoomCap(); if (!c) return ''; const v = S.set.camZoom || c.min; return `<label class="camzoom" title="Kamera-Zoom">${icon('crosshair')}<input type="range" id="s-camzoom" data-ch="camzoom" min="${c.min}" max="${c.max}" step="${c.step || .1}" value="${clamp(v, c.min, c.max)}" aria-label="Kamera-Zoom"></label>`; },
+  applyZoom() { const t = this.track(), c = this.zoomCap(); if (!t || !c || !S.set.camZoom) return; t.applyConstraints({ advanced: [{ zoom: clamp(S.set.camZoom, c.min, c.max) }] }).catch(() => {}); },
   async listDevs() {
     try {
       this.devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
@@ -1286,15 +1292,15 @@ const Cam = {
     const c = isRep ? this.clips[this.cur] : null;
     tag.hidden = !isRep && !this.stream;
     tag.innerHTML = isRep ? `${icon('replay')}<span>Replay · ${esc(c.label)}${this.rate !== 1 ? ' · ' + String(this.rate).replace('.', ',') + '×' : ''}</span>`
-      : Auto.cal ? `${icon('crosshair')}<span>Tippe auf die Mitte der ${CAL_TXT[Auto.cal.pts.length]} · ${Auto.cal.pts.length + 1}/4</span>`
+      : Auto.cal ? (Auto.cal.pts.length < 4 ? `${icon('crosshair')}<span>Tippe auf die Mitte der ${CAL_TXT[Auto.cal.pts.length]} · ${Auto.cal.pts.length + 1}/4</span>` : `${icon('crosshair')}<span>Gelbe Linien auf die Drähte bringen: Punkte ziehen, dann „Fertig“</span>`)
       : Auto.msg ? `${icon('target')}<span>${esc(Auto.msg)}</span>`
       : `<i></i>Live${S.set.camAuto && Auto.ready() ? ' · Erkennung: ' + (Auto.timer ? Auto.state || 'startet' : 'aus') : ''}${this.rec ? ' · Replay an' : ''}`;
     if (Auto.cal) tag.hidden = false;
     const n = this.clips.length;
-    bar.innerHTML = Auto.cal ? `<button class="btn sm" data-act="calback" ${Auto.cal.pts.length ? '' : 'disabled'}>${icon('undo')}<span class="lb">Punkt zurück</span></button><span class="sp"></span><button class="btn sm" data-act="calstop">Abbrechen</button>`
+    bar.innerHTML = Auto.cal ? `<button class="btn sm" data-act="calback" ${Auto.cal.pts.length ? '' : 'disabled'}>${icon('undo')}<span class="lb">Punkt zurück</span></button>${Cam.zoomCap() ? Cam.zoomHTML() : ''}<span class="sp"></span><button class="btn sm" data-act="calstop">Abbrechen</button>${Auto.cal.pts.length === 4 ? `<button class="btn sm primary" data-act="calok">${icon('check')} Fertig</button>` : ''}`
       : isRep
       ? `<button class="btn sm primary" data-act="camlive">Live</button><button class="btn sm" data-act="camrate">${this.rate === 1 ? '0,5×' : '1×'}</button>${this.cur > 0 ? `<button class="iconbtn sm" data-act="camprev" aria-label="Vorheriges Replay">${icon('back')}</button>` : ''}<span class="sp"></span><button class="iconbtn sm" data-act="camclips" aria-label="Alle Replays">${icon('list')}</button><button class="iconbtn sm" data-act="camsave" aria-label="Replay speichern">${icon('download')}</button>`
-      : `<button class="btn sm ${n ? 'primary' : ''}" data-act="camreplay" ${n ? '' : 'disabled'}>${icon('replay')}<span class="lb">Replay</span></button>${n > 1 ? `<button class="iconbtn sm" data-act="camclips" aria-label="Alle Replays (${n})">${icon('list')}</button>` : ''}<span class="sp"></span>${this.stream ? `<button class="iconbtn sm ${S.set.camAuto ? 'on' : ''}" data-act="camauto" aria-label="Automatische Treffererkennung ${S.set.camAuto ? 'aus' : 'ein'}" aria-pressed="${S.set.camAuto}">${icon('target')}</button><button class="iconbtn sm" data-act="camcal" aria-label="Board kalibrieren">${icon('crosshair')}</button>` : ''}<button class="iconbtn sm" data-act="camsize" aria-label="${S.set.camBig ? 'Kleiner' : 'Größer'}">${icon('expand')}</button><button class="iconbtn sm" data-act="campos" aria-label="Ecke wechseln">${icon('corner')}</button><button class="iconbtn sm" data-act="camclose" aria-label="Kamera ausschalten">${icon('x')}</button>`;
+      : `<button class="btn sm ${n ? 'primary' : ''}" data-act="camreplay" ${n ? '' : 'disabled'}>${icon('replay')}<span class="lb">Replay</span></button>${n > 1 ? `<button class="iconbtn sm" data-act="camclips" aria-label="Alle Replays (${n})">${icon('list')}</button>` : ''}${this.zoomHTML()}<span class="sp"></span>${this.stream ? `<button class="iconbtn sm ${S.set.camAuto ? 'on' : ''}" data-act="camauto" aria-label="Automatische Treffererkennung ${S.set.camAuto ? 'aus' : 'ein'}" aria-pressed="${S.set.camAuto}">${icon('target')}</button><button class="iconbtn sm" data-act="camcal" aria-label="Board kalibrieren">${icon('crosshair')}</button>` : ''}<button class="iconbtn sm" data-act="camsize" aria-label="${S.set.camBig ? 'Kleiner' : 'Größer'}">${icon('expand')}</button><button class="iconbtn sm" data-act="campos" aria-label="Ecke wechseln">${icon('corner')}</button><button class="iconbtn sm" data-act="camclose" aria-label="Kamera ausschalten">${icon('x')}</button>`;
     Auto.sync(); Auto.draw();
   },
   async clipList() {
@@ -1364,13 +1370,14 @@ const PhoneCam = {
   st: null, peer: null, call: null, wake: null, timer: 0,
   id() { const h = location.hash.slice(1); return /^cam-oche-[a-z0-9]{6,12}$/.test(h) ? h.slice(4) : ''; },
   render() {
-    document.body.insertAdjacentHTML('beforeend', `<div class="phonecam" id="phonecam"><video id="pcv" playsinline muted autoplay></video><div class="pcbar"><span class="pcst" id="pcst">Oche · Handy als Kamera</span><span class="muted small" id="pcsub">Stelle das Handy seitlich vom Board auf, ca. 1–2 m entfernt, und lass den Bildschirm an.</span><button class="btn primary lg" id="pcgo" data-act="pcgo">${icon('cam')} Kamera starten</button></div></div>`);
+    document.body.insertAdjacentHTML('beforeend', `<div class="phonecam" id="phonecam"><video id="pcv" playsinline muted autoplay></video><div class="pcbar"><span class="pcst" id="pcst">Oche · Handy als Kamera</span><span class="muted small" id="pcsub">Stell das Handy ca. 60–100 cm vor das Board, leicht seitlich und etwas unterhalb, sodass das Board fast das ganze Bild füllt. Bildschirm anlassen.</span><button class="btn primary lg" id="pcgo" data-act="pcgo">${icon('cam')} Kamera starten</button></div></div>`);
   },
   status(t, sub) { const a = $('#pcst'), b = $('#pcsub'); if (a) a.textContent = t; if (b && sub != null) b.textContent = sub; },
   async go() {
     const btn = $('#pcgo'); if (btn) btn.hidden = true;
     try {
-      this.st = this.st || await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      this.st = this.st || await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      this.zoomUI();
       const v = $('#pcv'); v.srcObject = this.st; v.play().catch(() => {});
       try { this.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
       document.addEventListener('visibilitychange', async () => { if (!document.hidden && !(this.wake && !this.wake.released)) try { this.wake = await navigator.wakeLock.request('screen'); } catch (e) {} });
@@ -1384,12 +1391,25 @@ const PhoneCam = {
       this.status('Kamera nicht verfügbar', e && e.name === 'NotAllowedError' ? 'Erlaube den Kamerazugriff (Safari: aA-Menü → Website-Einstellungen → Kamera).' : 'Die Kamera konnte nicht gestartet werden.');
     }
   },
+  zoomUI() {
+    try {
+      const t = this.st.getVideoTracks()[0], c = t.getCapabilities && t.getCapabilities().zoom;
+      if (!c || !(c.max > c.min) || $('#pczoom')) return;
+      const z = +(localStorage.getItem('oche.pczoom') || c.min);
+      $('#pcsub').insertAdjacentHTML('afterend', `<label class="fld"><span>Zoom aufs Board</span><input type="range" id="pczoom" min="${c.min}" max="${Math.min(c.max, 8)}" step="${c.step || .1}" value="${clamp(z, c.min, c.max)}"></label>`);
+      const apply = v => t.applyConstraints({ advanced: [{ zoom: +v }] }).catch(() => {});
+      apply(clamp(z, c.min, c.max));
+      $('#pczoom').addEventListener('input', e => { apply(e.target.value); try { localStorage.setItem('oche.pczoom', e.target.value); } catch (x) {} });
+    } catch (e) {}
+  },
   dial() {
     clearTimeout(this.timer);
     this.status('Verbinde mit dem Laptop …');
     const c = this.call = this.peer.call(this.id(), this.st);
     if (!c) { this.retry(); return; }
-    const ok = setInterval(() => { const pc = c.peerConnection; if (pc && pc.connectionState === 'connected') { clearInterval(ok); this.status('Verbunden – das Bild läuft zum Laptop', 'Lass diese Seite offen und den Bildschirm an.'); } }, 500);
+    const ok = setInterval(() => { const pc = c.peerConnection; if (pc && pc.connectionState === 'connected') { clearInterval(ok);
+        /* volle Auflösung behalten statt sie bei wenig Bandbreite zu senken: feine Darts brauchen Pixel */
+        try { pc.getSenders().forEach(sd => { if (!sd.track || sd.track.kind !== 'video') return; const pr = sd.getParameters(); pr.degradationPreference = 'maintain-resolution'; (pr.encodings || (pr.encodings = [{}])).forEach(en => { en.maxBitrate = 6000000; en.scaleResolutionDownBy = 1; }); sd.setParameters(pr).catch(() => {}); }); } catch (x) {} this.status('Verbunden – das Bild läuft zum Laptop', 'Lass diese Seite offen und den Bildschirm an.'); } }, 500);
     c.on('close', () => { clearInterval(ok); this.status('Verbindung getrennt – versuche erneut …'); this.retry(); });
     c.on('error', () => { clearInterval(ok); this.retry(); });
   },
@@ -1491,16 +1511,23 @@ const Auto = {
   setup(v) {
     if (!this.homs()) return false;
     const vw = v.videoWidth, vh = v.videoHeight;
-    this.w = 480; this.h = Math.max(1, Math.round(480 * vh / vw)); this.sc = vw / this.w; this.vw = vw;
+    /* Board-Ausschnitt (Rand inklusive) aus der Kalibrierung: nur dieser Bereich wird ausgewertet, in voller Auflösung */
+    let x0 = vw, y0 = vh, x1 = 0, y1 = 0;
+    for (let i = 0; i < 36; i++) { const a = i * 10 * Math.PI / 180, [u, w] = applyH(this.Hi, 190 * Math.sin(a), -190 * Math.cos(a)); x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, w); y1 = Math.max(y1, w); }
+    x0 = clamp(Math.floor(x0), 0, vw - 2); y0 = clamp(Math.floor(y0), 0, vh - 2); x1 = clamp(Math.ceil(x1), x0 + 2, vw); y1 = clamp(Math.ceil(y1), y0 + 2, vh);
+    this.rx = x0; this.ry = y0; this.rw = x1 - x0; this.rh = y1 - y0;
+    this.w = Math.round(clamp(this.rw, 240, 560)); this.sc = this.rw / this.w; this.h = Math.max(1, Math.round(this.rh / this.sc)); this.vw = vw;
+    this.px = (RING.dOut * 2) / Math.max(1, Math.min(this.rw, this.rh) * 340 / 380) / this.sc; /* mm pro Analyse-Pixel (grob) */
     if (!this.cv) { this.cv = document.createElement('canvas'); this.ctx = this.cv.getContext('2d', { willReadFrequently: true }); }
     this.cv.width = this.w; this.cv.height = this.h;
     const m = new Uint8Array(this.w * this.h); let c = 0;
-    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) { const [bx, by] = applyH(this.H, (x + .5) * this.sc, (y + .5) * this.sc); if (Math.hypot(bx, by) < 182) { m[y * this.w + x] = 1; c++; } }
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) { const [bx, by] = applyH(this.H, this.rx + (x + .5) * this.sc, this.ry + (y + .5) * this.sc); if (Math.hypot(bx, by) < 182) { m[y * this.w + x] = 1; c++; } }
     this.mask = m; this.mcnt = Math.max(1, c); this.warm = Date.now() + 2000;
+    this.minPx = clamp(Math.round(this.mcnt * .0006), 12, 120);
     return true;
   },
   gray(v) {
-    this.ctx.drawImage(v, 0, 0, this.w, this.h);
+    this.ctx.drawImage(v, this.rx, this.ry, this.rw, this.rh, 0, 0, this.w, this.h);
     const d = this.ctx.getImageData(0, 0, this.w, this.h).data, g = new Uint8Array(this.w * this.h * 3);
     const w = this.w, h = this.h;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -1527,7 +1554,7 @@ const Auto = {
     const o2 = chanOffset(g, this.ref, M);
     const { cnt, pts } = dartBlob(g, this.ref, M, this.w, this.h, thr + 4, o2);
     const frac = cnt / this.mcnt, ref = this.ref;
-    if (cnt < 15 || !pts || pts.length / 2 < 12) {
+    if (cnt < this.minPx || !pts || pts.length / 2 < this.minPx * .8) {
       if (this.still > 40) { this.ref = g; if (!this.onBoard) this.clean = g; this.still = 3; }
       this.setState(this.onBoard ? `${this.onBoard} Dart${this.onBoard > 1 ? 's' : ''} im Board` : 'bereit');
       return;
@@ -1537,7 +1564,7 @@ const Auto = {
     if (frac > .2) { this.onBoard = 0; this.seen = null; this.clean = g; this.flash('Bild hat sich stark verändert – bereit'); return; }
     /* Darts gezogen? Dann sieht die Fläche jetzt wieder aus wie das leere Board */
     let ov = 0; if (this.seen) { for (let i = 0; i < pts.length; i += 2) if (this.seen.has(pts[i + 1] * this.w + pts[i])) ov++; ov /= pts.length / 2; }
-    if (this.onBoard && ((ov > .6 && pts.length / 2 > this.seenN * .7) || (this.clean && blobDiff(g, this.clean, pts, this.w) < blobDiff(ref, this.clean, pts, this.w) * .6))) {
+    if (this.onBoard && ((ov > .5 && pts.length / 2 > this.seenN * .7) || (this.onBoard >= 3 && ov > .3) || (this.clean && blobDiff(g, this.clean, pts, this.w) < blobDiff(ref, this.clean, pts, this.w) * .6))) {
       this.onBoard = 0; this.seen = null; this.clean = g; this.last = null; this.draw(); this.flash('Darts gezogen – bereit'); return;
     }
     const tip = dartTip(pts);
@@ -1546,7 +1573,7 @@ const Auto = {
     if (!this.seen) { this.seen = new Set(); this.seenN = 0; }
     this.seenN += pts.length / 2;
     for (let i = 0; i < pts.length; i += 2) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) this.seen.add((pts[i + 1] + dy) * this.w + pts[i] + dx);
-    const ix = (tip.x + .5) * this.sc, iy = (tip.y + .5) * this.sc, [bx, by] = applyH(this.H, ix, iy);
+    const ix = this.rx + (tip.x + .5) * this.sc, iy = this.ry + (tip.y + .5) * this.sc, [bx, by] = applyH(this.H, ix, iy);
     const cands = segCands(bx, by), sure = cands.length === 1 && tip.elong > 2.2;
     this.last = { ix, iy, sure };
     this.draw();
@@ -1583,7 +1610,19 @@ const Auto = {
     if (r) this.apply(Object.assign({}, d, { k: r })); else this.flash('Nicht gezählt – bitte selbst eintragen');
   },
   flash(t) { this.msg = t; clearTimeout(this.mt); this.mt = setTimeout(() => { this.msg = ''; Cam.draw(); }, 2600); Cam.draw(); },
-  startCal() { this.cal = { pts: [] }; this.stopLoop(); if (!S.set.camBig) { S.set.camBig = true; saveSettings(false); } Cam.draw(); },
+  rings(x, Hi, px, col) {
+    x.strokeStyle = col; x.lineWidth = 1.5 * px;
+    for (const rr of [RING.bull, RING.obull, RING.tIn, RING.tOut, RING.dIn, RING.dOut]) {
+      x.beginPath();
+      for (let i = 0; i <= 72; i++) { const a = i * 5 * Math.PI / 180, [u, w] = applyH(Hi, rr * Math.sin(a), -rr * Math.cos(a)); i ? x.lineTo(u, w) : x.moveTo(u, w); }
+      x.stroke();
+    }
+    x.beginPath();
+    for (let i = 0; i < 20; i++) { const a = (i * 18 - 9) * Math.PI / 180, [u1, w1] = applyH(Hi, RING.obull * Math.sin(a), -RING.obull * Math.cos(a)), [u2, w2] = applyH(Hi, RING.dOut * Math.sin(a), -RING.dOut * Math.cos(a)); x.moveTo(u1, w1); x.lineTo(u2, w2); }
+    x.stroke();
+    const [tx, ty] = applyH(Hi, 0, -198); x.fillStyle = '#fff'; x.font = `600 ${14 * px}px Inter,sans-serif`; x.textAlign = 'center'; x.fillText('20', tx, ty); x.textAlign = 'start';
+  },
+  startCal() { const c = S.set.camCal, v = $('#camlive'); this.cal = { pts: c && v && v.videoWidth === c.vw && v.videoHeight === c.vh ? c.pts.map(p => p.slice()) : [] }; this.stopLoop(); if (!S.set.camBig) { S.set.camBig = true; saveSettings(false); } Cam.draw(); },
   tap(e) {
     if (!this.cal) return;
     const v = $('#camlive'); if (!v || !v.videoWidth) { toast('Warte, bis das Kamerabild läuft'); return; }
@@ -1591,13 +1630,27 @@ const Auto = {
     const r = v.getBoundingClientRect(), s = Math.min(r.width / v.videoWidth, r.height / v.videoHeight);
     const x = (e.clientX - r.left - (r.width - v.videoWidth * s) / 2) / s, y = (e.clientY - r.top - (r.height - v.videoHeight * s) / 2) / s;
     if (x < 0 || y < 0 || x > v.videoWidth || y > v.videoHeight) return;
-    this.cal.pts.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
-    if (this.cal.pts.length === 4) {
-      const pts = this.cal.pts; this.cal = null;
-      if (!solveH(pts, CAL_PTS)) { toast('Die Punkte passen nicht zusammen – bitte nochmal', 'warn'); this.startCal(); return; }
-      S.set.camCal = { vw: v.videoWidth, vh: v.videoHeight, pts }; S.set.camAuto = true; this.mask = null; this.last = null;
-      saveSettings(false); toast('Board kalibriert – prüfe, ob die Linien auf den Drähten liegen', 'ok');
-    }
+    const near = this.cal.pts.findIndex(([a, b]) => Math.hypot(a - x, b - y) * s < 28);
+    if (near >= 0) { this.drag = { i: near, s, r, v }; e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId); return; }
+    if (this.cal.pts.length < 4) this.cal.pts.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+    if (this.cal.pts.length === 4 && !solveH(this.cal.pts, CAL_PTS)) { toast('Die Punkte passen nicht zusammen – zieh sie an die richtige Stelle', 'warn'); }
+    Cam.draw();
+  },
+  move(e) {
+    const d = this.drag; if (!d || !this.cal) return;
+    const { v, r, s } = d, x = (e.clientX - r.left - (r.width - v.videoWidth * s) / 2) / s, y = (e.clientY - r.top - (r.height - v.videoHeight * s) / 2) / s;
+    this.cal.pts[d.i] = [clamp(Math.round(x * 10) / 10, 0, v.videoWidth), clamp(Math.round(y * 10) / 10, 0, v.videoHeight)];
+    this.draw();
+  },
+  up() { if (this.drag) { this.drag = null; Cam.draw(); } },
+  /* Pfeiltasten verschieben den zuletzt gesetzten/gezogenen Punkt pixelgenau */
+  nudge(dx, dy) { if (!this.cal || !this.cal.pts.length) return false; const i = this.cal.sel ?? this.cal.pts.length - 1, p = this.cal.pts[i]; p[0] += dx; p[1] += dy; this.draw(); return true; },
+  finishCal() {
+    const v = $('#camlive'), pts = this.cal && this.cal.pts;
+    if (!v || !pts || pts.length < 4 || !solveH(pts, CAL_PTS)) { toast('Bitte erst alle vier Punkte setzen', 'warn'); return; }
+    this.cal = null;
+    S.set.camCal = { vw: v.videoWidth, vh: v.videoHeight, pts }; S.set.camAuto = true; this.mask = null; this.last = null; this.seen = null; this.onBoard = 0;
+    saveSettings(false); toast('Board kalibriert – Erkennung ist an', 'ok');
     Cam.draw();
   },
   draw() {
@@ -1611,20 +1664,13 @@ const Auto = {
     x.setTransform(dpr * s, 0, 0, dpr * s, dpr * (r.width - v.videoWidth * s) / 2, dpr * (r.height - v.videoHeight * s) / 2);
     const px = 1 / s;
     if (this.cal) {
+      const Hc = this.cal.pts.length === 4 && solveH(CAL_PTS, this.cal.pts);
+      if (Hc) this.rings(x, Hc, px, 'rgba(255,214,0,.85)');
       this.cal.pts.forEach(([a, b], i) => { x.fillStyle = '#e5383b'; x.beginPath(); x.arc(a, b, 6 * px, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = `${12 * px}px Inter,sans-serif`; x.fillText(String(i + 1), a + 9 * px, b - 7 * px); });
       return;
     }
     if (!this.homs()) return;
-    x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 1.5 * px;
-    for (const rr of [RING.bull, RING.obull, RING.tIn, RING.tOut, RING.dIn, RING.dOut]) {
-      x.beginPath();
-      for (let i = 0; i <= 72; i++) { const a = i * 5 * Math.PI / 180, [u, w] = applyH(this.Hi, rr * Math.sin(a), -rr * Math.cos(a)); i ? x.lineTo(u, w) : x.moveTo(u, w); }
-      x.stroke();
-    }
-    x.beginPath();
-    for (let i = 0; i < 20; i++) { const a = (i * 18 - 9) * Math.PI / 180, [u1, w1] = applyH(this.Hi, RING.obull * Math.sin(a), -RING.obull * Math.cos(a)), [u2, w2] = applyH(this.Hi, RING.dOut * Math.sin(a), -RING.dOut * Math.cos(a)); x.moveTo(u1, w1); x.lineTo(u2, w2); }
-    x.stroke();
-    const [tx, ty] = applyH(this.Hi, 0, -198); x.fillStyle = '#fff'; x.font = `600 ${14 * px}px Inter,sans-serif`; x.textAlign = 'center'; x.fillText('20', tx, ty);
+    this.rings(x, this.Hi, px, 'rgba(255,255,255,.6)');
     if (this.last) { x.strokeStyle = this.last.sure ? '#53c556' : '#e0a030'; x.lineWidth = 3 * px; x.beginPath(); x.arc(this.last.ix, this.last.iy, 9 * px, 0, 7); x.stroke(); }
   }
 };
@@ -3312,7 +3358,7 @@ function viewSettings() {
       <label class="fld"><span>Bildquelle</span><select id="s-camsrc" data-ch="camsrc"><option value="local" ${S.set.camSrc !== 'phone' ? 'selected' : ''}>Kamera an diesem Gerät</option><option value="phone" ${S.set.camSrc === 'phone' ? 'selected' : ''}>Handy als Kamera (QR-Code)</option></select></label>
       ${S.set.camSrc === 'phone' ? `<p class="muted small">Tippe auf „Kamera testen“: Es erscheint ein QR-Code, den du mit dem Handy scannst. Das Bild läuft dann direkt übers WLAN zum Laptop, ohne Zusatz-App.</p>` : `<label class="fld"><span>Kamera</span><select id="s-camdev" data-ch="camdev">${Cam.devOpts()}</select></label>`}
       <div class="row gap wrap"><button class="btn sm" data-act="camtest">${icon('cam')} Kamera testen</button><button class="btn sm" data-act="camcal">${icon('crosshair')} Board kalibrieren${Auto.ready() ? ' (neu)' : ''}</button></div>
-      <p class="muted small">Für die Erkennung die Kamera fest montieren, Board gut ausleuchten und einmal kalibrieren: Du tippst im Kamerabild auf die Mitte der Doppel 20, 6, 3 und 11. Danach zählt Oche jeden Dart selbst und fragt nach, wenn er nah an einem Draht steckt. Darts neben dem Board trägst du mit „Daneben“ ein, Fehler korrigierst du mit Rückgängig.</p>
+      <p class="muted small"><b>Position:</b> Das Board sollte mindestens die Hälfte der Bildhöhe füllen. Handy ca. 60–100 cm vor dem Board, leicht seitlich unterhalb, fest stehend; notfalls mit dem Zoom-Regler heranzoomen und danach neu kalibrieren. Für die Erkennung die Kamera fest montieren, Board gut ausleuchten und einmal kalibrieren: Du tippst im Kamerabild auf die Mitte der Doppel 20, 6, 3 und 11. Danach zählt Oche jeden Dart selbst und fragt nach, wenn er nah an einem Draht steckt. Darts neben dem Board trägst du mit „Daneben“ ein, Fehler korrigierst du mit Rückgängig.</p>
       <p class="muted small">${ARTIFACT ? 'In der Claude-Ansicht blockiert der Browser die Kamera. Live-Bild und Replay funktionieren in der Oche-HTML-Datei (unten unter „App“) oder auf deiner Oche-Website.' : 'Tipp: Handy oder Webcam seitlich vom Board in 1–2 m Abstand aufstellen. Im Spiel startet die Taste R das letzte Replay.'}</p></section>
     <section class="card"><h3>Ton & Ansage</h3>${tog('sound', 'Soundeffekte')}${tog('caller', 'Score-Ansage per Sprachausgabe')}
       <div class="lbl">Sprache der Ansage</div>${chips('callLang', [['de', 'Deutsch'], ['en', 'Englisch („One hundred and eighty!“)']])}
@@ -3656,6 +3702,7 @@ const ACT = {
   camcal() { if (!App.play) { Cam.testing = true; Cam.err = ''; Cam.sync(); } Auto.startCal(); },
   calback() { if (Auto.cal) { Auto.cal.pts.pop(); Cam.draw(); } },
   calstop() { Auto.cal = null; Cam.draw(); },
+  calok() { Auto.finishCal(); },
   camauto() {
     if (!Auto.ready()) { toast('Erst das Board kalibrieren: tippe die vier Punkte an'); Auto.startCal(); return; }
     S.set.camAuto = !S.set.camAuto; saveSettings(false);
@@ -3705,6 +3752,7 @@ const CH = {
   snum: el => { const v = +el.value; if (v > 0) { S.set[el.dataset.k] = v; saveSettings(); } },
   stog: el => { const k = el.dataset.k; S.set[k] = el.checked; saveSettings(); if (k === 'camReplay') { if (el.checked) Cam.begin(); else Cam.mark(null); } if (k === 'cam' || k === 'camAuto') Cam.sync(); },
   camsrc: el => { S.set.camSrc = el.value === 'phone' ? 'phone' : 'local'; saveSettings(false); if (S.set.camSrc === 'local') Link.drop(); Cam.restart(); render(); },
+  camzoom: el => { S.set.camZoom = +el.value; Cam.applyZoom(); if (S.set.camCal && !Auto.cal) toast('Zoom geändert – bitte neu kalibrieren', 'warn'); Auto.mask = null; saveSettings(false); },
   camdev: el => { S.set.camDev = el.value; saveSettings(false); if (Cam.stream || Cam.err) Cam.restart(); },
   camfile: el => { const f = el.files && el.files[0]; if (!f) return; Cam.add(f, 'Eigenes Video', 0); el.value = ''; Cam.replay(); },
   import: el => { const f = el.files && el.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => importData(String(r.result)); r.readAsText(f); el.value = ''; }
@@ -3746,7 +3794,7 @@ document.addEventListener('keydown', e => {
 ['change', 'input'].forEach(t => document.addEventListener(t, e => {
   const el = e.target.closest('[data-ch]'); if (!el) return;
   const k = el.dataset.ch;
-  if (t === 'input' && !['botlab', 'oppname', 'sname', 'hcme', 'hcopp', 'gopa', 'gcolor'].includes(k)) return;
+  if (t === 'input' && !['botlab', 'oppname', 'sname', 'hcme', 'hcopp', 'gopa', 'gcolor', 'camzoom'].includes(k)) return;
   if (t === 'change' && ['oppname', 'sname'].includes(k)) { CH[k](el, e); return; }
   if (CH[k]) CH[k](el, e);
 }));
