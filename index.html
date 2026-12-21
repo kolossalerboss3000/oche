@@ -2204,8 +2204,8 @@ function applyTheme() {
   R.style.setProperty('--on-ac', S.set.accent === 'custom' ? (lum(ac) > .45 ? '#12100c' : '#fff') : ACCENTS[S.set.accent][1]);
   R.dataset.skin = SKINS[S.set.skin] ? S.set.skin : 'night';
   R.dataset.surf = S.set.surf; R.dataset.font = S.set.font; R.dataset.fx = S.set.fx ? 'on' : 'off';
-  R.style.setProperty('--rk', { square: .25, normal: 1, round: 1.6 }[S.set.radius] ?? 1);
-  R.style.setProperty('--pill', S.set.radius === 'square' ? '5px' : '999px');
+  R.style.setProperty('--rk', { square: .25, normal: 1, round: 1.9 }[S.set.radius] ?? 1);
+  R.style.setProperty('--pill', { square: '4px', normal: '10px', round: '999px' }[S.set.radius] || '10px');
   R.dataset.radius = S.set.radius;
   R.style.setProperty('--spin', ({ slow: 240, mid: 90, fast: 35 }[S.set.bgSpeed] || 90) + 's');
   R.style.setProperty('--bgo', Math.max(0, Math.min(40, +S.set.bgOpa || 0)) / 100);
