@@ -952,7 +952,7 @@ const LS = {
 const DEF = {
   name: 'Ich', goalAvg: 60, goalCo: 30, accent: 'red', accentC: '#e5383b', skin: 'night', bgMotif: 'board', bgPos: 'right', bgOpa: 8, bgSpin: true, bgSpeed: 'mid', surf: 'glass', radius: 'normal', font: 'barlow', boardSkin: 'classic', fx: true,
   input: 'visit', padStyle: 'pad', askDbl: 'smart', hints: true, legConfirm: true,
-  sound: true, caller: false, callLang: 'de', callRest: true,
+  sound: true, caller: false, callLang: 'de', callRest: true, callStyle: 'pro', callVoice: '', callNames: true, callCrowd: true,
   botSpeed: 'normal',
   cam: false, camReplay: true, camDev: '', camBig: false, camPos: null, camAuto: false, camCal: null, camSrc: 'local', camPeer: '',
   x01: { start: 501, inMode: 'straight', outMode: 'double', format: 'legs', bestOf: false, legs: 3, sets: 3, legsPerSet: 3, starter: 'me', handicap: false, opps: [{ kind: 'bot', bot: 'b55' }] },
@@ -1194,27 +1194,142 @@ const SFX = {
   leg() { [392, 523, 659, 784].forEach((f, i) => beep(f, .18, 'triangle', .07, i * .11)); },
   bust() { beep(180, .25, 'sawtooth', .04); beep(130, .3, 'sawtooth', .04, .12); },
   hit() { beep(740, .06, 'triangle', .06); beep(1110, .08, 'triangle', .05, .05); },
-  miss() { beep(240, .08, 'sine', .04); }
+  miss() { beep(240, .08, 'sine', .04); },
+  /* Publikum: gefiltertes Rauschen mit unruhiger Lautstärke – klingt nach jubelnder Halle */
+  crowd(k = 1, delay = 0) {
+    if (!S.set.sound || !S.set.callCrowd) return;
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      const len = 2.6, t = AC.currentTime + delay, sr = AC.sampleRate, buf = AC.createBuffer(2, Math.floor(sr * len), sr);
+      for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); let b = 0; for (let i = 0; i < d.length; i++) { b = .82 * b + .18 * (Math.random() * 2 - 1); d[i] = b; } }
+      const src = AC.createBufferSource(); src.buffer = buf;
+      const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 950; bp.Q.value = .55;
+      const g = AC.createGain(), v = .5 * k;
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .35);
+      for (let x = .45; x < 1.9; x += .12) g.gain.linearRampToValueAtTime(v * (.72 + Math.random() * .38), t + x);
+      g.gain.exponentialRampToValueAtTime(.0001, t + len);
+      src.connect(bp).connect(g).connect(AC.destination); src.start(t); src.stop(t + len + .05);
+      [0, .5, 1.1].forEach(o => { if (Math.random() < .8) { const w = AC.createOscillator(), wg = AC.createGain(), f = 1900 + Math.random() * 700, st = t + .3 + o + Math.random() * .3;
+        w.type = 'sine'; w.frequency.setValueAtTime(f, st); w.frequency.linearRampToValueAtTime(f * 1.35, st + .25); w.frequency.linearRampToValueAtTime(f * .95, st + .45);
+        wg.gain.setValueAtTime(.0001, st); wg.gain.exponentialRampToValueAtTime(.025 * k, st + .05); wg.gain.exponentialRampToValueAtTime(.0001, st + .5);
+        w.connect(wg).connect(AC.destination); w.start(st); w.stop(st + .55); } });
+    } catch (e) {}
+  }
 };
-function say(text) {
-  if (!S.set.caller || !window.speechSynthesis) return;
-  try {
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = S.set.callLang === 'en' ? 'en-GB' : 'de-DE';
-    const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith(u.lang.slice(0, 2)));
-    if (v) u.voice = v;
-    u.rate = 1.02; speechSynthesis.speak(u);
-  } catch (e) {}
-}
-function callScore(v, bust) {
-  const en = S.set.callLang === 'en';
-  if (bust) return say(en ? 'No score' : 'Überworfen');
-  if (v === 180) return say(en ? 'One hundred and eighty!' : 'Einhundertachtzig!');
-  if (v === 0) return say(en ? 'No score' : 'Kein Score');
-  say(String(v));
-}
-function callRest(rem) { if (S.set.callRest && rem <= 170 && rem > 1) say((S.set.callLang === 'en' ? 'You require ' : 'Du brauchst ') + rem); }
-function callGameShot(leg) { say(S.set.callLang === 'en' ? (leg ? 'Game shot, and the leg!' : 'Game shot, and the match!') : (leg ? 'Game Shot, und das Leg!' : 'Game Shot, und das Match!')); }
+/* Ansage im Stil eines Profi-Callers: Tonhöhe, Tempo und Pausen je nach Score, Spielernamen, Publikum bei Highlights.
+   Alles läuft über die Sprachausgabe des Browsers – keine Zusatz-App nötig. */
+const Caller = {
+  BAD: /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|grandma|grandpa|eddy|flo\b|reed|rocko|sandy|shelley/i,
+  GOOD: /natural|neural|online|premium|enhanced|erweitert|siri/i,
+  MALE: /male|männlich|daniel|arthur|ryan|thomas|oliver|george|conrad|killian|markus|martin|yannick|stefan|florian|jonas|guy|christopher|eric/i,
+  lang() { return S.set.callLang === 'en' ? 'en' : 'de'; },
+  voices() { try { return window.speechSynthesis ? speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith(this.lang())) : []; } catch (e) { return []; } },
+  rank(v) {
+    let r = 0; const n = v.name || '';
+    if (this.BAD.test(n)) r -= 200;
+    if (this.GOOD.test(n)) r += 40;
+    if (/google/i.test(n)) r += 15;
+    if (this.lang() === 'en' && /en[-_]gb/i.test(v.lang)) r += 30;
+    if (this.lang() === 'de' && /de[-_]de/i.test(v.lang)) r += 10;
+    if (this.MALE.test(n)) r += 12;
+    if (v.localService) r += 3;
+    return r;
+  },
+  voice() {
+    const vs = this.voices(); if (!vs.length) return null;
+    return vs.find(v => v.name === S.set.callVoice) || vs.slice().sort((a, b) => this.rank(b) - this.rank(a))[0];
+  },
+  voiceOpts() {
+    const vs = this.voices().slice().sort((a, b) => this.rank(b) - this.rank(a));
+    const best = vs[0];
+    return `<option value="">Automatisch${best ? ' – ' + esc(best.name) : ''}</option>` + vs.map(v => `<option value="${esc(v.name)}" ${v.name === S.set.callVoice ? 'selected' : ''}>${esc(v.name)}</option>`).join('');
+  },
+  pro() { return S.set.callStyle !== 'calm'; },
+  /* Name so, wie der Caller ihn ausspricht – Klammerzusätze weg, Standardname „Ich“ wird nicht genannt */
+  nm(pl) { if (!pl || !S.set.callNames) return ''; const n = String(pl.name || '').replace(/\(.*?\)/g, '').trim(); return /^(ich|gast|me)$/i.test(n) ? '' : n; },
+  /* segs: [{ t, rate, pitch, vol }] – jedes Stück wird einzeln gesprochen, das gibt die typischen Caller-Pausen */
+  speak(segs, force, cut) {
+    if ((!S.set.caller && !force) || !window.speechSynthesis) return;
+    try {
+      if (cut) speechSynthesis.cancel();
+      const v = this.voice(), lang = this.lang() === 'en' ? 'en-GB' : 'de-DE';
+      const pro = this.pro();
+      segs.filter(s => s && s.t).forEach(s => {
+        const u = new SpeechSynthesisUtterance(s.t);
+        u.lang = v ? v.lang : lang; if (v) u.voice = v;
+        u.rate = pro ? (s.rate ?? 1) : 1.02; u.pitch = pro ? (s.pitch ?? 1) : 1; u.volume = s.vol ?? 1;
+        speechSynthesis.speak(u);
+      });
+    } catch (e) {}
+  },
+  hundred() { return this.lang() === 'en' ? 'One hundred' : 'Hundert'; },
+  /* Score einer Aufnahme: je höher, desto langsamer, höher und gedehnter */
+  score(v, bust, force, cut = true) {
+    const en = this.lang() === 'en', H = this.hundred();
+    if (bust) return this.speak([{ t: en ? 'No score.' : 'Überworfen.', rate: .9, pitch: .85 }], force, cut);
+    if (v === 0) return this.speak([{ t: 'No score.', rate: .92, pitch: .88 }], force, cut);
+    if (!this.pro() || v < 100) {
+      const p = v >= 85 ? 1.1 : v >= 60 ? 1.05 : v < 26 ? .92 : .98;
+      return this.speak([{ t: String(v) + (v >= 60 ? '!' : '.'), rate: v >= 60 ? .95 : 1, pitch: p }], force, cut);
+    }
+    const rest = v - 100, tail = rest ? (en ? 'and ' : '') + rest + '!' : '';
+    const lv = v === 180 ? [.72, 1.18, .5, 1.42] : v >= 140 ? [.82, 1.12, .66, 1.32] : [.9, 1.06, .8, 1.2];
+    if (!rest) return this.speak([{ t: H + '!', rate: .72, pitch: 1.22 }], force, cut);
+    this.speak([{ t: H, rate: lv[0], pitch: lv[1] }, { t: tail, rate: lv[2], pitch: lv[3] }], force, cut);
+  },
+  rest(rem, pl, force) {
+    if (!S.set.callRest || rem > 170 || rem < 2) return;
+    const en = this.lang() === 'en', n = this.nm(pl);
+    const ask = en ? 'you require' : 'du brauchst';
+    this.speak(n ? [{ t: n + ',', rate: .95, pitch: 1.02 }, { t: ask + ' ' + rem + '.', rate: .9, pitch: 1 }]
+      : [{ t: (en ? 'You require ' : 'Du brauchst ') + rem + '.', rate: .9, pitch: 1 }], force);
+  },
+  ord(k) {
+    const en = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth'];
+    const de = ['erste', 'zweite', 'dritte', 'vierte', 'fünfte', 'sechste', 'siebte', 'achte', 'neunte', 'zehnte', 'elfte', 'zwölfte', 'dreizehnte'];
+    return (this.lang() === 'en' ? en : de)[k - 1] || '';
+  },
+  /* „Game shot, and the third leg … Paul!“ */
+  gameShot(m, leg, w) {
+    const en = this.lang() === 'en', solo = m.n < 2, n = solo ? '' : this.nm(m.players[w]);
+    let what;
+    if (m.over && !solo) what = en ? 'and the match!' : 'und das Match!';
+    else if (leg.setWon != null) what = en ? 'and the set!' : 'und das Set!';
+    else {
+      const k = m.legs.filter(l => l.set === leg.set).length, o = this.ord(k);
+      what = en ? `and the ${o ? o + ' ' : ''}leg!` : `und das ${o ? o + ' ' : ''}Leg!`;
+    }
+    const segs = [{ t: 'Game shot,', rate: .8, pitch: 1.2 }];
+    if (!solo) segs.push({ t: what, rate: .72, pitch: 1.3 });
+    if (n) segs.push({ t: n + '!', rate: .8, pitch: 1.18 });
+    if (leg.co >= 100 && this.pro()) segs.push({ t: (en ? 'What a ' + leg.co + ' checkout!' : 'Was für ein ' + leg.co + 'er Finish!'), rate: .85, pitch: 1.2 });
+    this.speak(segs, false, true);
+    if (S.set.callCrowd && (m.over || leg.co >= 100)) SFX.crowd(m.over ? 1 : .8);
+  },
+  /* Leg-Beginn: „Paul to throw first. Game on!“ */
+  gameOn(m, first) {
+    if (m.n < 2) return;
+    const en = this.lang() === 'en', n = this.nm(m.players[m.cur.turn]);
+    const segs = [];
+    if (n) segs.push({ t: en ? n + ', to throw first.' : n + ' beginnt.', rate: .92, pitch: 1.02 });
+    if (first) segs.push({ t: 'Game on!', rate: .78, pitch: 1.22 });
+    this.speak(segs, false, true);
+  },
+  demo() {
+    if (!window.speechSynthesis) return false;
+    this.speak([{ t: 'Game on!', rate: .78, pitch: 1.22 }], true, true);
+    this.score(140, false, true, false);
+    this.score(180, false, true, false);
+    if (S.set.callCrowd) SFX.crowd(1, 2.2);
+    const keep = S.set.callRest; S.set.callRest = true; this.rest(40, { name: S.set.name }, true); S.set.callRest = keep;
+    return true;
+  }
+};
+function say(text) { if (text) Caller.speak([{ t: text }]); }
+function callScore(v, bust) { Caller.score(v, bust); }
+function callRest(rem, pl) { Caller.rest(rem, pl); }
+function callGameShot(m, leg, w) { Caller.gameShot(m, leg, w); }
+try { if (window.speechSynthesis) speechSynthesis.addEventListener('voiceschanged', () => { const sel = $('#s-callvoice'); if (sel) sel.innerHTML = Caller.voiceOpts(); }); } catch (e) {}
 
 /* ===== Kamera: Live-Bild des Boards + Sofort-Replay jeder Aufnahme =====
    Videos bleiben nur im Arbeitsspeicher dieses Tabs (max. 8 Clips) und werden nirgends gespeichert. */
@@ -2496,7 +2611,7 @@ function startX01(cfg) {
   m.players.forEach((pl, i) => { if (pl.kind === 'bot') App.play.bots[i] = makeBot(pl); });
   persistPlay();
   render();
-  if (S.set.caller) say(m.mode === 'x01' && m.n > 1 ? (S.set.callLang === 'en' ? 'Game on!' : 'Game on!') : '');
+  Caller.gameOn(m, true);
   maybeBot();
 }
 function persistPlay() {
@@ -2556,10 +2671,10 @@ function afterVisitFx(m) {
   if (l.b) { SFX.bust(); callScore(0, true); }
   else if (m.pending && X.leg(m).w === l.p) { SFX.leg(); }
   else { SFX.score(l.s); callScore(l.s); }
-  if (l.s === 180 && !l.b) celebrate('180!');
-  if (!m.pending && !m.over && m.players[m.cur.turn].kind !== 'bot') callRestLater(X.live(m, m.cur.turn));
+  if (l.s === 180 && !l.b) { celebrate('180!'); SFX.crowd(1, .25); }
+  if (!m.pending && !m.over && m.players[m.cur.turn].kind !== 'bot') callRestLater(X.live(m, m.cur.turn), m.players[m.cur.turn]);
 }
-function callRestLater(r) { if (S.set.caller && S.set.callRest && r <= 170) setTimeout(() => callRest(r), 1300); }
+function callRestLater(r, pl) { if (S.set.caller && S.set.callRest && r <= 170) setTimeout(() => callRest(r, pl), 1300); }
 function celebrate(txt) {
   const el = document.createElement('div'); el.className = 'burst'; el.textContent = txt;
   document.body.append(el); setTimeout(() => el.remove(), 1600);
@@ -2650,7 +2765,7 @@ function closeOverlay() { const o = $('#legov'); if (o) o.remove(); }
 function legEnd() {
   const P = App.play, m = P.m, leg = X.leg(m);
   const w = leg.w;
-  if (w >= 0) { if (m.over && m.n > 1) callGameShot(false); else callGameShot(true); }
+  if (w >= 0) callGameShot(m, leg, w);
   const rows = m.players.map((pl, i) => {
     const vv = leg.v.filter(v => v.p === i), pts = sum(vv.map(v => v.s)), d = sum(vv.map(v => v.n));
     return `<div class="lrow ${i === w ? 'win' : ''}"><span>${esc(pl.name)}</span><b>${d ? fmt(pts / d * 3, 1) : '–'}</b><span>${d} Darts</span></div>`;
@@ -3716,7 +3831,11 @@ function viewSettings() {
       <p class="muted small">${ARTIFACT ? 'In der Claude-Ansicht blockiert der Browser die Kamera. Live-Bild und Replay funktionieren in der Oche-HTML-Datei (unten unter „App“) oder auf deiner Oche-Website.' : 'Tipp: Handy oder Webcam seitlich vom Board in 1–2 m Abstand aufstellen. Im Spiel startet die Taste R das letzte Replay.'}</p></section>
     <section class="card"><h3>Ton & Ansage</h3>${tog('sound', 'Soundeffekte')}${tog('caller', 'Score-Ansage per Sprachausgabe')}
       <div class="lbl">Sprache der Ansage</div>${chips('callLang', [['de', 'Deutsch'], ['en', 'Englisch („One hundred and eighty!“)']])}
-      ${tog('callRest', 'Restpunkte ansagen („Du brauchst 40“)')}<button class="btn sm" data-act="testcall">${icon('sound')} Ansage testen</button></section>
+      <div class="lbl">Stil</div>${chips('callStyle', [['pro', 'Profi-Caller – mit Emotion'], ['calm', 'Sachlich']])}
+      <label class="fld"><span>Stimme</span><select id="s-callvoice" data-ch="callvoice">${Caller.voiceOpts()}</select></label>
+      ${tog('callRest', 'Restpunkte ansagen („Paul, du brauchst 40“)')}${tog('callNames', 'Spielernamen nennen („Paul beginnt. Game on!“)')}${tog('callCrowd', 'Publikum jubelt bei 180, Match-Sieg und 100+-Finishes')}
+      <p class="muted small">Tipp: Die natürlichsten Stimmen heißen „Natural“, „Online“, „Premium“ oder „Erweitert“. Am Laptop klingen sie in Edge am besten, am iPhone lassen sich unter Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen bessere Stimmen kostenlos laden.</p>
+      <button class="btn sm" data-act="testcall">${icon('sound')} Ansage testen</button></section>
     <section class="card"><h3>Daten sichern & übertragen</h3>
       <p class="muted">${S.games.length} ${S.games.length === 1 ? 'Spiel' : 'Spiele'} von ${esc(s.name)}${nDemo ? `, davon ${nDemo} Beispieldaten` : ''}${S.profiles.length > 1 ? ` · ${S.all.length} Spiele in ${S.profiles.length} Profilen` : ''}. Backup und Tabelle enthalten alle Profile.</p>
       <div class="row gap wrap"><button class="btn primary" data-act="exportjson">${icon('download')} Backup (.json)</button><button class="btn" data-act="exportcsv">${icon('download')} Tabelle (.csv)</button><button class="btn" data-act="copyjson">${icon('copy')} Backup kopieren</button></div>
@@ -4003,7 +4122,8 @@ const ACT = {
     X.next(m);
     persistPlay(); renderX01();
     const r = X.live(m, m.cur.turn);
-    if (m.players[m.cur.turn].kind !== 'bot') callRestLater(r);
+    Caller.gameOn(m, false);
+    if (m.players[m.cur.turn].kind !== 'bot') callRestLater(r, m.players[m.cur.turn]);
     maybeBot();
   },
   rematch() {
@@ -4022,7 +4142,7 @@ const ACT = {
   gset(el) { const k = el.dataset.k; S.set[k] = el.dataset.v; applyTheme(); saveSettings(); render(); },
   greset() { Object.assign(S.set, clone(GFX_DEF)); applyTheme(); saveSettings(); render(); toast('Design zurückgesetzt', 'ok'); },
   sset(el) { const k = el.dataset.k; S.set[k] = el.dataset.v; if (k === 'accent') applyAccent(); saveSettings(); render(); },
-  testcall() { const was = S.set.caller; S.set.caller = true; callScore(180); setTimeout(() => { callRest(40); S.set.caller = was; }, 1800); if (!window.speechSynthesis) toast('Dieser Browser unterstützt keine Sprachausgabe', 'warn'); },
+  testcall() { if (!Caller.demo()) toast('Dieser Browser unterstützt keine Sprachausgabe', 'warn'); },
   exportjson() { saveFile(`oche-backup-${dayKey(Date.now())}.json`, exportPayload(), 'application/json'); },
   exportcsv() { saveFile(`oche-statistik-${dayKey(Date.now())}.csv`, csvExport(), 'text/csv'); },
   copyjson() { copyText(exportPayload()); },
@@ -4110,6 +4230,7 @@ const CH = {
   stog: el => { const k = el.dataset.k; S.set[k] = el.checked; saveSettings(); if (k === 'camReplay') { if (el.checked) Cam.begin(); else Cam.mark(null); } if (k === 'cam' || k === 'camAuto') Cam.sync(); },
   camsrc: el => { S.set.camSrc = el.value === 'phone' ? 'phone' : 'local'; S.set.camSrcSet = true; saveSettings(false); if (S.set.camSrc === 'local') Link.drop(); Cam.restart(); render(); },
   camzoom: el => { S.set.camZoom = +el.value; Cam.applyZoom(); Auto.mask = null; saveSettings(false); clearTimeout(Auto.zt); if (S.set.camCal && !Auto.cal) Auto.zt = setTimeout(() => Auto.recal('Zoom geändert'), 1500); },
+  callvoice: el => { S.set.callVoice = el.value; saveSettings(false); Caller.speak([{ t: S.set.callLang === 'en' ? 'One hundred' : 'Hundert', rate: .72, pitch: 1.18 }, { t: (S.set.callLang === 'en' ? 'and eighty!' : 'achtzig!'), rate: .5, pitch: 1.42 }], true, true); },
   camdev: el => { S.set.camDev = el.value; saveSettings(false); if (Cam.stream || Cam.err) Cam.restart(); },
   camfile: el => { const f = el.files && el.files[0]; if (!f) return; Cam.add(f, 'Eigenes Video', 0); el.value = ''; Cam.replay(); },
   import: el => { const f = el.files && el.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => importData(String(r.result)); r.readAsText(f); el.value = ''; }
