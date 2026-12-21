@@ -924,6 +924,10 @@ const DEF = {
 };
 function loadSettings() {
   const s = LS.get('settings', {}) || {};
+  /* Am Laptop/PC ist das Handy die Standard-Kamera (Board filmen, Laptop zeigt an und zählt).
+     Nur wer die Quelle selbst umgestellt hat (camSrcSet), behält die eingebaute Kamera. */
+  const touch = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || '');
+  if (!touch && !s.camSrcSet) s.camSrc = 'phone';
   return Object.assign({}, DEF, s, { x01: Object.assign({}, DEF.x01, s.x01 || {}), tr: Object.assign({}, s.tr || {}) });
 }
 
@@ -1302,7 +1306,7 @@ const Cam = {
     bar.innerHTML = Auto.cal ? `<button class="btn sm" data-act="calauto" ${Auto.cal.busy ? 'disabled' : ''}>${icon('target')}<span class="lb">${Auto.cal.busy ? 'Suche …' : 'Automatisch'}</span></button>${Auto.cal.pts.length === 4 ? `<button class="iconbtn sm" data-act="calrot" data-d="-1" aria-label="Zahlen gegen den Uhrzeigersinn drehen">↺</button><button class="iconbtn sm" data-act="calrot" data-d="1" aria-label="Zahlen im Uhrzeigersinn drehen">↻</button>` : `<button class="btn sm" data-act="calback" ${Auto.cal.pts.length ? '' : 'disabled'}>${icon('undo')}<span class="lb">Punkt zurück</span></button>`}${Cam.zoomCap() ? Cam.zoomHTML() : ''}<span class="sp"></span><button class="btn sm" data-act="calstop">Abbrechen</button>${Auto.cal.pts.length === 4 ? `<button class="btn sm primary" data-act="calok">${icon('check')} Fertig</button>` : ''}`
       : isRep
       ? `<button class="btn sm primary" data-act="camlive">Live</button><button class="btn sm" data-act="camrate">${this.rate === 1 ? '0,5×' : '1×'}</button>${this.cur > 0 ? `<button class="iconbtn sm" data-act="camprev" aria-label="Vorheriges Replay">${icon('back')}</button>` : ''}<span class="sp"></span><button class="iconbtn sm" data-act="camclips" aria-label="Alle Replays">${icon('list')}</button><button class="iconbtn sm" data-act="camsave" aria-label="Replay speichern">${icon('download')}</button>`
-      : `<button class="btn sm ${n ? 'primary' : ''}" data-act="camreplay" ${n ? '' : 'disabled'}>${icon('replay')}<span class="lb">Replay</span></button>${n > 1 ? `<button class="iconbtn sm" data-act="camclips" aria-label="Alle Replays (${n})">${icon('list')}</button>` : ''}${this.zoomHTML()}<span class="sp"></span>${this.stream ? `<button class="iconbtn sm ${S.set.camAuto ? 'on' : ''}" data-act="camauto" aria-label="Automatische Treffererkennung ${S.set.camAuto ? 'aus' : 'ein'}" aria-pressed="${S.set.camAuto}">${icon('target')}</button><button class="iconbtn sm" data-act="camcal" aria-label="Board kalibrieren">${icon('crosshair')}</button>` : ''}<button class="iconbtn sm" data-act="camsize" aria-label="${S.set.camBig ? 'Kleiner' : 'Größer'}">${icon('expand')}</button><button class="iconbtn sm" data-act="campos" aria-label="Ecke wechseln">${icon('corner')}</button><button class="iconbtn sm" data-act="camclose" aria-label="Kamera ausschalten">${icon('x')}</button>`;
+      : `<button class="btn sm ${n ? 'primary' : ''}" data-act="camreplay" ${n ? '' : 'disabled'}>${icon('replay')}<span class="lb">Replay</span></button>${n > 1 ? `<button class="iconbtn sm" data-act="camclips" aria-label="Alle Replays (${n})">${icon('list')}</button>` : ''}${this.zoomHTML()}${ARTIFACT ? '' : `<button class="btn sm" data-act="camswap" title="Bildquelle wechseln">${icon('cam')}<span class="lb">${S.set.camSrc === 'phone' ? 'Laptop-Kamera' : 'Handy'}</span></button>`}<span class="sp"></span>${this.stream ? `<button class="iconbtn sm ${S.set.camAuto ? 'on' : ''}" data-act="camauto" aria-label="Automatische Treffererkennung ${S.set.camAuto ? 'aus' : 'ein'}" aria-pressed="${S.set.camAuto}">${icon('target')}</button><button class="iconbtn sm" data-act="camcal" aria-label="Board kalibrieren">${icon('crosshair')}</button>` : ''}<button class="iconbtn sm" data-act="camsize" aria-label="${S.set.camBig ? 'Kleiner' : 'Größer'}">${icon('expand')}</button><button class="iconbtn sm" data-act="campos" aria-label="Ecke wechseln">${icon('corner')}</button><button class="iconbtn sm" data-act="camclose" aria-label="Kamera ausschalten">${icon('x')}</button>`;
     Auto.sync(); Auto.draw();
   },
   async clipList() {
@@ -3999,6 +4003,7 @@ const ACT = {
   },
   camclose() { if (App.play) ACT.cam(); else { Cam.testing = false; Cam.sync(); } },
   camtest() { Cam.testing = true; Cam.err = ''; Cam.sync(); },
+  camswap() { S.set.camSrc = S.set.camSrc === 'phone' ? 'local' : 'phone'; S.set.camSrcSet = true; saveSettings(false); if (S.set.camSrc === 'local') Link.drop(); Cam.restart(); if (!App.play) render(); },
   camretry() { if (S.set.camSrc === 'phone' && Link.state === 'err') Link.drop(); Cam.restart(); },
   camreplay() { closeOverlay.keep = true; Cam.replay(); },
   camlive() { Cam.live(); },
@@ -4063,7 +4068,7 @@ const CH = {
   sname: (el, e) => { S.set.name = el.value.trim().slice(0, 20) || prof().name; saveSettings(); if (e.type === 'change') render(); else { const pc = $('#pchip'); if (pc) pc.innerHTML = profChipHTML(); } },
   snum: el => { const v = +el.value; if (v > 0) { S.set[el.dataset.k] = v; saveSettings(); } },
   stog: el => { const k = el.dataset.k; S.set[k] = el.checked; saveSettings(); if (k === 'camReplay') { if (el.checked) Cam.begin(); else Cam.mark(null); } if (k === 'cam' || k === 'camAuto') Cam.sync(); },
-  camsrc: el => { S.set.camSrc = el.value === 'phone' ? 'phone' : 'local'; saveSettings(false); if (S.set.camSrc === 'local') Link.drop(); Cam.restart(); render(); },
+  camsrc: el => { S.set.camSrc = el.value === 'phone' ? 'phone' : 'local'; S.set.camSrcSet = true; saveSettings(false); if (S.set.camSrc === 'local') Link.drop(); Cam.restart(); render(); },
   camzoom: el => { S.set.camZoom = +el.value; Cam.applyZoom(); Auto.mask = null; saveSettings(false); clearTimeout(Auto.zt); if (S.set.camCal && !Auto.cal) Auto.zt = setTimeout(() => Auto.recal('Zoom geändert'), 1500); },
   camdev: el => { S.set.camDev = el.value; saveSettings(false); if (Cam.stream || Cam.err) Cam.restart(); },
   camfile: el => { const f = el.files && el.files[0]; if (!f) return; Cam.add(f, 'Eigenes Video', 0); el.value = ''; Cam.replay(); },
