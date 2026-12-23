@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Oche Dart-Trainer</title>
-<meta name="claude:search" content="Dart-Trainer im dunklen Design mit X01-Zähler für 301, 501 und mehr, Legs- und Sets-Modus, Checkout-Vorschlägen und einem Dartbot, der Gegner nach Average simuliert. Enthält Trainingsspiele für Doppel und Scoring wie Bob's 27, Rund um die Uhr, Shanghai und Halve-It sowie Spielerprofile für mehrere Spieler, Statistiken mit Verlaufsdiagrammen, Trefferbild und Export. Eine Kamera-Ansicht, auch mit dem Handy als Kamera per QR-Code, zeigt das Board live, erkennt Treffer automatisch mit Rückfrage bei Unsicherheit und spielt jede Aufnahme als Sofort-Replay ab. Ähnlich einer Dart-Scorer-App. Dazu ein Journal zur PDC-WM 2027 mit Turnierbaum, Spielplan, Spielern, Weltrangliste und Kalender.">
+<meta name="claude:search" content="Dart-Trainer im dunklen Design mit X01-Zähler für 301, 501 und mehr, Legs- und Sets-Modus, Checkout-Vorschlägen und einem Dartbot, der Gegner nach Average simuliert. Enthält Trainingsspiele für Doppel und Scoring wie Bob's 27, Rund um die Uhr, Shanghai und Halve-It sowie Spielerprofile für mehrere Spieler, Statistiken mit Verlaufsdiagrammen, Trefferbild und Export. Eine Kamera-Ansicht, auch mit dem Handy als Kamera per QR-Code, zeigt das Board live, erkennt Treffer automatisch mit Rückfrage bei Unsicherheit und spielt jede Aufnahme als Sofort-Replay ab. Im Audio-Modus sagst du deine Scores einfach an. Ähnlich einer Dart-Scorer-App. Dazu ein Journal zur PDC-WM 2027 mit Turnierbaum, Spielplan, Spielern, Weltrangliste und Kalender.">
 <meta name="theme-color" content="#0b0d10">
 <link rel="preconnect" href="https://fonts.googleapis.com" data-own>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Teko:wght@500;600;700&family=Orbitron:wght@500;600;700&display=swap" data-own>
@@ -270,6 +270,48 @@ input[type=range]{width:100%;accent-color:var(--ac);min-height:36px}
 .burst{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-family:var(--fd);font-weight:700;font-size:clamp(80px,16vw,200px);color:var(--ac);text-shadow:0 10px 40px rgba(0,0,0,.6);z-index:70;pointer-events:none;animation:burst 1.5s ease-out forwards}
 @keyframes burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
 @media(prefers-reduced-motion:reduce){.burst{animation:none;opacity:0}#modal-root .mwrap{animation:none}}
+
+/* Audio-Modus */
+.vox{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.2vh,12px);height:100%;min-height:0;flex:1;--vc:var(--ac)}
+.vox[data-st=ok]{--vc:var(--good)}.vox[data-st=ask]{--vc:#e3b23c}.vox:is([data-st=wait],[data-st=speak],[data-st=err],[data-st=start]){--vc:var(--ink3)}
+.vorb{position:relative;flex:1 1 0;min-height:84px;width:100%;display:grid;place-items:center;container-type:size}
+.vorb svg:not(.ic){position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.vw{transform:scale(.8);transition:transform .09s linear,opacity .3s;opacity:.9}
+.vox:is([data-st=wait],[data-st=speak],[data-st=err],[data-st=start]) .vw{opacity:.3}
+.vox[data-st=field] .vw{opacity:.55}
+.vcore{fill:var(--bg2);stroke:var(--vc);stroke-width:3;transition:stroke .25s}
+.vglow{fill:var(--vc);opacity:.18;transition:fill .25s}
+.vmid{position:relative;display:grid;place-items:center;color:var(--vc);transition:color .25s}
+.vmid .ic{width:26cqmin;height:26cqmin;stroke-width:1.6}
+.vmid b{font-family:var(--fd);font-weight:700;font-size:38cqmin;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;animation:vpop .25s ease-out}
+.vox[data-st=ask] .vmid b{color:var(--vc)}
+.vox:not(.metered)[data-st=listen] .vw{animation:vidle 2.4s ease-in-out infinite}
+.vox:not(.metered)[data-st=hear] .vw{animation:vidle .55s ease-in-out infinite}
+.vox .vw:nth-child(3n){animation-delay:-.4s!important}.vox .vw:nth-child(3n+1){animation-delay:-1.1s!important}.vox .vw:nth-child(5n){animation-delay:-1.8s!important}
+.vox[data-st=ok] .vw{transform:scale(1)!important;animation:none}
+.vox:is([data-st=listen],[data-st=hear]) .vglow{animation:vglow 2.4s ease-in-out infinite}
+@keyframes vidle{50%{transform:scale(.93)}}@keyframes vglow{50%{r:78px;opacity:.06}}@keyframes vpop{from{transform:scale(.7);opacity:0}}
+:root[data-fx=off] .vox *{animation:none!important}
+@media(prefers-reduced-motion:reduce){.vox *{animation:none!important;transition:none!important}}
+.vtxt{text-align:center;max-width:44ch}
+.vst{font-family:var(--fd);font-weight:600;font-size:clamp(22px,3.4vh,30px);line-height:1.12;text-wrap:balance}
+.vsub{color:var(--ink2);font-size:15px;line-height:1.35;margin-top:4px;min-height:1.35em}
+.vq{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}
+.vq .btn{min-height:48px;font-size:17px;flex:0 1 auto}
+.vform{display:flex;gap:8px;width:min(420px,100%)}.vform input{flex:1;min-height:48px;font-size:18px;padding:8px 14px;border-radius:calc(12px*var(--rk));border:1px solid var(--line2);background:var(--bg2)}
+.vsr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.vfoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;width:100%}
+.vseg{display:inline-flex;border:1px solid var(--line2);border-radius:calc(10px*var(--rk));overflow:hidden}
+.vseg button{border:0;background:none;padding:4px 12px;min-height:36px;font-size:14px;font-weight:600;color:var(--ink2);cursor:pointer}.vseg button.on{background:var(--card2);color:var(--ink)}
+.vhint{display:flex;align-items:center;gap:8px;color:var(--ink2);font-size:14px;margin:14px 0 0}
+.vhelp{width:100%;border-collapse:collapse}.vhelp td{padding:8px 10px 8px 0;border-top:1px solid var(--line);vertical-align:top}.vhelp tr:first-child td{border-top:0}.vhelp td+td{color:var(--ink2)}
+@media(max-width:760px){
+  .vfoot .btn.sm{padding:4px 9px;font-size:14px;min-height:36px}.vseg button{padding:4px 9px}
+  .ptop{gap:7px}.pmain.tgmain:has(#voice) .pside{display:none}
+  /* Tastatur offen: nur Feld und Rückfrage zeigen */
+  .vox:has(#vfield:focus) :is(.vorb,.vfoot){display:none}.vox:has(#vfield:focus){justify-content:flex-start}.vox:has(#vfield:focus) .vform{order:-1}
+  .play:has(#vfield:focus) :is(.pc-meta,.pc-co){display:none}
+}
 
 /* Spielbildschirm */
 .play{min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:12px;padding:12px max(12px,2vw) calc(12px + env(safe-area-inset-bottom));max-width:1500px;margin:0 auto}
@@ -1045,6 +1087,8 @@ const IC = {
   sound: '<path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
   app: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/>',
+  mega: '<path d="M3 10v4a1 1 0 0 0 1 1h3l10 5V4L7 9H4a1 1 0 0 0-1 1zM7 9v6M8 15.5l1.2 4.5h2.6l-1-3.2M20.5 9.5a4 4 0 0 1 0 5"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/>',
   cam: '<path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/>',
   replay: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
@@ -1066,6 +1110,7 @@ const DEF = {
   name: 'Ich', goalAvg: 60, goalCo: 30, accent: 'red', accentC: '#e5383b', skin: 'night', bgMotif: 'board', bgPos: 'right', bgOpa: 8, bgSpin: true, bgSpeed: 'mid', surf: 'glass', radius: 'normal', font: 'barlow', boardSkin: 'classic', fx: true,
   input: 'visit', padStyle: 'pad', askDbl: 'smart', hints: true, legConfirm: true,
   sound: true, caller: false, callLang: 'en', callRest: true, callStyle: 'pro', callVoice: '', callNames: true, callCrowd: true,
+  voiceLang: 'de', voiceAsk: true, voiceCheck: 'smart', voiceIn: 'mic',
   botSpeed: 'normal',
   cam: false, camReplay: true, camDev: '', camBig: false, camPos: null, camAuto: false, camCal: null, camSrc: 'local', camPeer: '',
   x01: { start: 501, inMode: 'straight', outMode: 'double', format: 'legs', bestOf: false, legs: 3, sets: 3, legsPerSet: 3, starter: 'me', handicap: false, opps: [{ kind: 'bot', bot: 'b55' }] },
@@ -1277,6 +1322,7 @@ function modal({ title = '', html = '', buttons = [{ l: 'OK', v: true, cls: 'pri
     root.append(el);
     el.close = close;
     if (onMount) onMount(el, close);
+    Voice.onModal(el);
     const f = el.querySelector('input,select,.primary'); if (f) setTimeout(() => f.focus({ preventScroll: true }), 30);
   });
 }
@@ -2264,6 +2310,599 @@ addEventListener('resize', () => Auto.draw());
 function camLabel(name, txt, darts) { return name + ' · ' + txt + (darts && darts.length ? ' (' + darts.map(segLabel).join(' ') + ')' : ''); }
 function camBtn() { return `<button class="iconbtn ${S.set.cam ? 'on' : ''}" data-act="cam" aria-label="Kamera ${S.set.cam ? 'ausschalten' : 'einschalten'}" aria-pressed="${S.set.cam}">${icon('cam')}</button>`; }
 
+/* ===== Audio-Modus: Scores ansagen statt tippen =====
+   Zwei Wege: Spracherkennung des Browsers (freihändig) oder das Diktierfeld, in das die Tastatur des Geräts diktiert.
+   Das Diktierfeld ist der Ersatz, wo Browser keine Spracherkennung erlauben (z. B. Web-Apps auf dem iPhone-Home-Bildschirm). */
+/* VOICE-CORE-START */
+const VX = (() => {
+  const norm = s => String(s).toLowerCase().replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/[’'`´]/g, '');
+  const U = { null: 0, ein: 1, eins: 1, eine: 1, einen: 1, zwei: 2, zwo: 2, drei: 3, vier: 4, fier: 4, fuenf: 5, sechs: 6, sex: 6, sieben: 7, acht: 8, neun: 9 };
+  const TEEN = { zehn: 10, elf: 11, zwoelf: 12, dreizehn: 13, vierzehn: 14, fuenfzehn: 15, sechzehn: 16, siebzehn: 17, achtzehn: 18, neunzehn: 19 };
+  const TENS = { zwanzig: 20, dreissig: 30, vierzig: 40, fuenfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90 };
+  const EU = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
+  const ET = { ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+  const EZ = { twenty: 20, thirty: 30, forty: 40, fourty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  /* deutsches Zahlwort (auch zusammengesetzt) → Zahl oder null */
+  function de(w) {
+    for (const o of [U, TEEN, TENS]) if (has(o, w)) return o[w];
+    let m = /^(.*?)hundert(?:und)?(.*)$/.exec(w);
+    if (m) {
+      const h = m[1] === '' ? 1 : has(U, m[1]) ? U[m[1]] : null, r = m[2] === '' ? 0 : de(m[2]);
+      return h && r != null && r < 100 ? h * 100 + r : null;
+    }
+    m = /^(.+?)und(.+)$/.exec(w);
+    return m && has(U, m[1]) && U[m[1]] > 0 && has(TENS, m[2]) ? TENS[m[2]] + U[m[1]] : null;
+  }
+  const RX = {
+    T: /^(triple|tripel|trippel|tripple|treble|dreifach|dreifache|triples|trippl)$/, D: /^(doppel|double|doppelt|doppelte|dabbel|dubbel|doubles|doppl)$/, S: /^(single|singel|einfach|einfache|halbes|halbe|halb|gruenes|outer)$/,
+    bull: /^(bull|bulls|bullseye|bullsai|bulle|bullen|bullauge|pull)$/, miss: /^(daneben|vorbei|miss|wand|verfehlt|danebengeworfen|rausgefallen|abpraller|bouncer)$/,
+    hit: /^(treffer|getroffen|drin|hit|hits)$/, zero: /^(nix|nichts|keine|keiner|keinen|kein|no|nada)$/,
+    undo: /^(zurueck|rueckgaengig|undo|loeschen|loesche|korrektur|korrigieren|korrigiere|korrigier|falsch|storno)$/, no: /^(nein|neu|nochmal|ne|nee|noe|stimmtnicht|quatsch)$/, yes: /^(ja|jo|jep|jawohl|yes|genau|richtig|stimmt|korrekt|passt|ok|okay|bestaetigen|bestaetigt)$/,
+    bust: /^(bust|ueberworfen|verworfen|ueberkauft)$/, check: /^(check|checkout|gecheckt|gameshot|finish|ausgecheckt|ausgemacht)$/, next: /^(weiter|naechstes|next)$/, off: /^(stopp|stop|pause|mikrofon|mikro)$/,
+    rest: /^(rest|restpunkte|uebrig|left|remaining)$/, wash: /^(waschmaschine|washingmachine|waschmaschinen|fruehstueck)$/, max: /^(maximum|maximal|maxi|max|onehundredandeighty)$/, ton: /^(ton|tonne|tons)$/,
+    fill: /^(und|and|a|aeh|aehm|hm|oeh|also|so|das|sind|ist|war|waren|es|score|scores|punkt|punkte|points|punkten|ich|habe|hab|geworfen|die|der|den|dem|ein|noch|mal|dann|bitte|jetzt|dart|darts|pfeil|pfeile|im|in|auf|aufs|drei|treffe|leg|game|shot|machine|sag|sage|mit|oche)$/
+  };
+  const ORD = { erster: 1, ersten: 1, erste: 1, erstes: 1, first: 1, zweiter: 2, zweiten: 2, zweite: 2, zweites: 2, second: 2, dritter: 3, dritten: 3, dritte: 3, drittes: 3, letzter: 3, letzten: 3, third: 3 };
+  /* Text → Liste einfacher Bausteine */
+  function tokens(text, names = []) {
+    const nm = names.map(n => norm(n).replace(/[^a-z0-9]+/g, ''));
+    let t = norm(text).replace(/(\d)\s*[:.,]\s*(\d\d)(?!\d)(\s*(uhr|euro|€))?/g, (a, x, y) => x === '1' ? ` 1 ~${y} ` : ` ${x} , ${y} `)
+      .replace(/washing machine/g, 'waschmaschine').replace(/game shot/g, 'gameshot').replace(/bed and breakfast/g, 'waschmaschine').replace(/(stimmt|passt|richtig|korrekt) nicht|nicht (richtig|korrekt)/g, 'nein')
+      .replace(/\bdrei\s?mal\b|\bzwei\s?mal\b|\b[23] ?(mal|x)\b/g, ' §mal ').replace(/[+&]/g, ' , ').replace(/(\d)\s*[-–]\s*(?=\d)/g, '$1 , ').replace(/\bbulls? eye\b/g, 'bullseye');
+    t = t.replace(/[^a-z0-9§~,\s]/g, ' ').replace(/,/g, ' , ');
+    const out = [];
+    for (const w0 of t.split(/\s+/).filter(Boolean)) {
+      let w = w0;
+      if (w === ',') { out.push({ k: 'sep' }); continue; }
+      if (w === '§mal') { out.push({ k: 'odd' }); continue; }
+      if (w[0] === '~') { out.push({ k: 'n', v: +w.slice(1), odd: 1 }); continue; }
+      if (nm.includes(w)) { out.push({ k: 'name', i: nm.indexOf(w) }); continue; }
+      let m = /^([tds])(\d{1,2})$/.exec(w);
+      if (m) { out.push({ k: 'm', v: m[1].toUpperCase() }, { k: 'n', v: +m[2] }); continue; }
+      m = /^(doppel|double|triple|tripel|trippel|single)([a-z0-9]{2,})$/.exec(w);
+      if (m && !RX.D.test(w) && !RX.T.test(w)) { const v = /^\d+$/.test(m[2]) ? +m[2] : de(m[2]); if (v != null || RX.bull.test(m[2])) { out.push({ k: 'm', v: m[1][0].toUpperCase() }); out.push(v != null ? { k: 'n', v } : { k: 'bull' }); continue; } }
+      if (/^\d{6}$/.test(w)) { [0, 2, 4].forEach(i => out.push({ k: 'n', v: +w.slice(i, i + 2), odd: 1 })); continue; }
+      if (/^\d+$/.test(w)) { out.push({ k: 'n', v: +w, d: 1 }); continue; }
+      if (w === 'hundert' || w === 'hundred') { out.push({ k: 'H' }); continue; }
+      if (RX.ton.test(w)) { out.push({ k: 'H', ton: 1 }); continue; }
+      if (RX.wash.test(w)) { out.push({ k: 'n', v: 26, w: 1 }); continue; }
+      if (RX.max.test(w)) { out.push({ k: 'n', v: 180, w: 1 }); continue; }
+      const g = de(w);
+      if (g != null) { out.push({ k: 'n', v: g, art: /^(ein|eine|einen)$/.test(w) }); continue; }
+      if (has(EU, w)) { out.push({ k: 'n', v: EU[w], en: 1 }); continue; }
+      if (has(ET, w)) { out.push({ k: 'n', v: ET[w] }); continue; }
+      if (has(EZ, w)) { out.push({ k: 'n', v: EZ[w], en: 10 }); continue; }
+      if (has(ORD, w)) { out.push({ k: 'ord', v: ORD[w] }); continue; }
+      let hit = null;
+      if (RX.T.test(w)) hit = { k: 'm', v: 'T' }; else if (RX.D.test(w)) hit = { k: 'm', v: 'D' }; else if (RX.S.test(w)) hit = { k: 'm', v: 'S' };
+      else for (const k of ['bull', 'miss', 'hit', 'zero', 'undo', 'no', 'yes', 'bust', 'check', 'next', 'off', 'rest']) if (RX[k].test(w)) { hit = { k }; break; }
+      out.push(hit || (RX.fill.test(w) ? { k: 'fill', w } : { k: 'unk', w }));
+    }
+    return out;
+  }
+  /* Bausteine zu Zahlen verbinden: „hundert 40“, „5 und 60“, „sixty five“ */
+  function join(tk) {
+    const mult = tk.some(t => t.k === 'm');
+    const a = [];
+    for (let i = 0; i < tk.length; i++) {
+      const t = tk[i], p = a[a.length - 1];
+      const und = tk[i + 1] && tk[i + 1].k === 'fill' && /^(und|and)$/.test(tk[i + 1].w);
+      if (t.k === 'H' || (t.k === 'n' && t.v === 100 && !mult)) {
+        let v = 100;
+        if (t.k === 'H' && !t.ton && p && p.k === 'n' && p.v > 0 && p.v < 10) { v = p.v * 100; a.pop(); }
+        const j = und ? i + 2 : i + 1, n = tk[j], n2 = tk[j + 1];
+        if (n && n.k === 'n' && n.v > 0 && n.v < 100 && !n.w) {
+          v += n.v; i = j;
+          if (n.en === 10 && n2 && n2.k === 'n' && n2.en === 1 && n2.v) { v += n2.v; i++; }
+          else if (n.v < 10 && n2 && n2.k === 'fill' && n2.w === 'und' && tk[j + 2] && tk[j + 2].k === 'n' && tk[j + 2].v % 10 === 0 && tk[j + 2].v >= 20 && tk[j + 2].v < 100) { v += tk[j + 2].v; i += 2; }
+        }
+        a.push({ k: 'n', v }); continue;
+      }
+      if (t.k === 'n' && t.en === 10 && tk[i + 1] && tk[i + 1].k === 'n' && tk[i + 1].en === 1 && tk[i + 1].v) { a.push({ k: 'n', v: t.v + tk[i + 1].v }); i++; continue; }
+      if (!mult && t.k === 'n' && t.v > 0 && t.v < 10 && und && tk[i + 2] && tk[i + 2].k === 'n' && tk[i + 2].v % 10 === 0 && tk[i + 2].v >= 20 && tk[i + 2].v < 100) { a.push({ k: 'n', v: t.v + tk[i + 2].v }); i += 2; continue; }
+      a.push(t);
+    }
+    return a;
+  }
+  /* Ergebnis: { nums, darts, mult, open, hits, zero, cmd…, unk, odd, names } */
+  function parse(text, names) {
+    let tk = join(tokens(text, names));
+    const r = { text: String(text).trim(), nums: [], darts: [], mult: false, open: false, zero: false, unk: 0, odd: false, names: [], hits: [], ord: null, corr: false };
+    const val = t => t.k === 'n' || t.k === 'm' || t.k === 'bull' || t.k === 'miss' || t.k === 'zero';
+    /* „60, nein 45“ oder „Korrektur 45“: nur das danach zählt */
+    let cut = -1; tk.forEach((t, i) => { if ((t.k === 'no' || t.k === 'undo') && tk.slice(i + 1).some(val)) cut = i; });
+    if (cut >= 0) { r.corr = true; r.self = tk.slice(0, cut).some(val); tk = tk.slice(cut + 1); }
+    /* unbestimmter Artikel vor weiteren Zahlen ist keine Eins („eine 60“) */
+    tk = tk.filter((t, i) => !(t.art && tk.slice(i + 1).some(x => x.k === 'n' || x.k === 'm' || x.k === 'bull' || x.k === 'hit')));
+    let m = null;
+    for (const t of tk) {
+      if (t.odd) r.odd = true;
+      if (t.k === 'm') { if (m) r.odd = true; m = t.v; r.mult = true; }
+      else if (t.k === 'n') {
+        if (m) { if (t.v === 25 || t.v === 50) { if (m === 'T') r.odd = true; else r.darts.push(m === 'D' || t.v === 50 ? 'D25' : 'S25'); } else if (t.v >= 1 && t.v <= 20) r.darts.push(m + t.v); else r.odd = true; m = null; }
+        else { r.nums.push(t.v); if (t.v === 0) r.darts.push('M'); else if (t.v <= 20) r.darts.push('S' + t.v); else if (t.v === 25) r.darts.push('S25'); else if (t.v === 50) r.darts.push('D25'); else r.darts.push(null); }
+      }
+      else if (t.k === 'bull') { r.darts.push(m === 'S' ? 'S25' : 'D25'); r.bull = true; if (m === 'T') r.odd = true; m = null; }
+      else if (t.k === 'miss') { r.darts.push('M'); r.miss = (r.miss || 0) + 1; r.hits.push(0); }
+      else if (t.k === 'hit') r.hits.push(1);
+      else if (t.k === 'zero') r.zero = true;
+      else if (t.k === 'ord') r.ord = t.v;
+      else if (t.k === 'name') r.names.push(t.i);
+      else if (t.k === 'odd') r.odd = true;
+      else if (t.k === 'unk') r.unk++;
+      else if (t.k !== 'fill' && t.k !== 'sep' && t.k !== 'H') r[t.k] = true;
+    }
+    if (m) { r.open = m; }
+    if (r.zero && !r.nums.length && !r.darts.length) r.nums.push(0);
+    return r;
+  }
+  /* leicht zu verwechselnde Zahl: 16 ↔ 60, 113 ↔ 130 … */
+  function twin(n) { const h = n >= 100 ? 100 : 0, r = n - h; if (r >= 13 && r <= 19) return h + (r - 10) * 10; if (r >= 30 && r <= 90 && r % 10 === 0) return h + r / 10 + 10; return null; }
+  return { parse, twin, norm };
+})();
+/* VOICE-CORE-END */
+const VSEG = k => k === 'M' ? 'daneben' : k === 'D25' ? 'Bull' : k === 'S25' ? 'Single Bull' : ({ S: '', D: 'Doppel ', T: 'Triple ' })[k[0]] + k.slice(1);
+const Voice = {
+  on: false, rec: null, live: false, deaf: false, engine: '', err: '', st: 'idle', heard: '', note: '', big: '', q: null, last: null, tries: 0, quiet: 0, level: 0,
+  UA: navigator.userAgent || '',
+  get ios() { return /iPhone|iPad|iPod/.test(this.UA) || (/Macintosh/.test(this.UA) && navigator.maxTouchPoints > 1); },
+  get mobile() { return this.ios || /Android|Mobile/i.test(this.UA); },
+  SR() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; },
+  play() { const P = App.play; return P && (P.kind === 'x01' || P.kind === 'tg') ? P : null; },
+  btn() { return `<button class="iconbtn ${this.on ? 'on' : ''}" data-act="voice" title="Audio-Modus: Scores ansagen" aria-label="Audio-Modus ${this.on ? 'ausschalten' : 'einschalten'}" aria-pressed="${this.on}">${icon('mega')}</button>`; },
+
+  /* ---- An, aus, umschalten ---- */
+  toggle() { if (this.on) this.stop(); else this.start(); },
+  start() {
+    this.on = true; this.err = ''; this.q = null; this.heard = ''; this.note = ''; this.big = ''; this.tries = 0;
+    this.engine = this.SR() && !ARTIFACT && S.set.voiceIn !== 'field' ? 'mic' : 'field';
+    if (this.engine === 'field' && S.set.voiceIn !== 'field') this.err = ARTIFACT ? 'artifact' : 'none';
+    const P = this.play(); if (P) P.input = '';
+    this.repaint(); this.sync();
+    if (this.engine === 'field') this.focus();
+  },
+  stop() { this.on = false; this.q = null; this.sync(); this.repaint(); },
+  repaint() { const P = this.play(); if (!P) return; if (P.kind === 'x01') renderX01(); else renderTG(); },
+  use(engine) { this.engine = engine; this.err = ''; this.tries = 0; S.set.voiceIn = engine === 'field' ? 'field' : 'mic'; saveSettings(false); this.kill(); this.sync(); this.draw(); if (engine === 'field') this.focus(); },
+  focus() { const f = $('#vfield'); if (f) f.focus({ preventScroll: true }); },
+  want() { return this.on && this.engine === 'mic' && !!this.play() && document.visibilityState === 'visible' && !this.err; },
+  sync() {
+    clearInterval(this.poll); this.poll = 0;
+    if (!this.on || !this.play()) { this.kill(); this.meter(false); this.lock(false); return; }
+    this.poll = setInterval(() => this.tick(), 120); this.lock(true); this.tick(); this.draw();
+  },
+  /* Läuft alle 120 ms: Oche hört nicht zu, während es selbst spricht */
+  tick() {
+    let sp = false; try { sp = !!window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending); } catch (e) {}
+    const now = Date.now();
+    if (sp) { this.spk = this.spk || now; if (now - this.spk > 15000) sp = false; } else this.spk = 0; /* manche Browser melden „spricht“ dauerhaft */
+    if (sp) { this.quiet = now + 350; if (!this.deaf) { this.deaf = true; if (this.rec && !this.ios) this.kill(); this.draw(); } }
+    else if (this.deaf && now > this.quiet) { this.deaf = false; this.draw(); }
+    if (this.want() && !this.deaf && !this.rec && now >= (this.next || 0)) this.listen();
+    else if (!this.want() && this.rec) this.kill();
+  },
+  listen() {
+    const R = this.SR(); if (!R) { this.fail('none'); return; }
+    const r = new R(), t0 = Date.now();
+    r.lang = S.set.voiceLang === 'en' ? 'en-GB' : 'de-DE'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = !this.mobile;
+    let bad = '';
+    r.onstart = () => { if (this.rec !== r) return; this.live = true; this.draw(); if (!this.mobile) this.meter(true); };
+    r.onspeechstart = () => { if (this.rec === r) { this.hearing = true; this.draw(); } };
+    r.onspeechend = () => { if (this.rec === r) { this.hearing = false; this.draw(); } };
+    r.onresult = e => {
+      if (this.rec !== r || this.deaf || !this.on) return;
+      this.tries = 0;
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const x = e.results[i], alts = Array.from({ length: x.length }, (_, k) => ({ t: x[k].transcript, c: x[k].confidence || 0 }));
+        if (!alts.length || !alts[0].t.trim()) continue;
+        if (x.isFinal) { this.hearing = false; this.take(alts); if (this.deaf || this.rec !== r) return; }
+        else { this.hearing = true; this.heard = alts[0].t.trim(); this.draw(); }
+      }
+    };
+    r.onerror = e => { bad = e.error || 'x'; };
+    r.onend = () => {
+      if (this.rec !== r) return;
+      this.rec = null; this.live = false; this.hearing = false;
+      if (bad === 'not-allowed') return this.fail('denied');
+      if (bad === 'service-not-allowed') return this.fail(this.ios ? 'ios' : 'denied');
+      if (bad === 'audio-capture') return this.fail('nomic');
+      if (bad === 'language-not-supported') return this.fail('none');
+      /* bricht die Erkennung sofort wieder ab, wird in größeren Abständen neu gestartet */
+      this.tries = bad === 'network' || Date.now() - t0 < 700 ? this.tries + 1 : 0;
+      if (this.tries >= 5) return this.fail(bad === 'network' ? 'net' : 'broken');
+      this.next = Date.now() + (this.tries ? Math.min(4000, 300 * 2 ** this.tries) : 120);
+      this.draw();
+    };
+    this.rec = r;
+    try { r.start(); } catch (e) { this.rec = null; this.tries++; this.next = Date.now() + 800; if (this.tries >= 5) this.fail('broken'); }
+  },
+  kill() { const r = this.rec; this.rec = null; this.live = false; this.hearing = false; if (r) try { r.abort(); } catch (e) {} },
+  fail(k) { this.kill(); this.meter(false); this.err = k; if (k !== 'nomic' && k !== 'net') this.engine = 'field'; this.draw(); },
+  ERR: {
+    artifact: 'In der Claude-Ansicht ist das Mikrofon gesperrt. Freihändig geht es auf der Oche-Website. Hier kannst du ins Feld diktieren.',
+    none: 'Dieser Browser hat keine eigene Spracherkennung (am besten klappt es in Chrome oder Edge). Du kannst ins Feld diktieren.',
+    ios: 'Das iPhone erlaubt die Spracherkennung hier nicht. Tippe ins Feld und dann auf das Mikrofon der Tastatur.',
+    denied: 'Das Mikrofon ist blockiert. Erlaube es über das Symbol links in der Adresszeile und versuche es erneut.',
+    nomic: 'Kein Mikrofon gefunden. Schließe eins an und versuche es erneut.',
+    net: 'Die Spracherkennung erreicht das Internet nicht.',
+    broken: 'Die Spracherkennung startet gerade nicht. Du kannst solange ins Feld diktieren.'
+  },
+  /* Bildschirm wach halten, sonst schläft das Mikrofon mit ein */
+  async lock(on) {
+    try {
+      if (on && !this.wl && navigator.wakeLock && document.visibilityState === 'visible') { this.wl = 1; const w = await navigator.wakeLock.request('screen'); if (!this.on) { w.release(); this.wl = null; return; } this.wl = w; w.addEventListener('release', () => { if (this.wl === w) this.wl = null; }); }
+      else if (!on && this.wl && this.wl.release) { const w = this.wl; this.wl = null; w.release(); }
+    } catch (e) { this.wl = null; }
+  },
+  /* Lautstärke für die Anzeige (nur am Laptop, am Handy stört ein zweiter Mikrofonzugriff die Erkennung) */
+  async meter(on) {
+    if (!on) { cancelAnimationFrame(this.raf); if (this.mst && this.mst.getTracks) this.mst.getTracks().forEach(t => t.stop()); this.mst = null; if (this.mac) this.mac.close().catch(() => {}); this.mac = null; return; }
+    if (this.mst || !S.set.fx || matchMedia('(prefers-reduced-motion:reduce)').matches || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    this.mst = 1;
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!this.on || this.mst !== 1) { st.getTracks().forEach(t => t.stop()); return; }
+      this.mst = st;
+      const ac = this.mac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser();
+      an.fftSize = 256; an.smoothingTimeConstant = .75; ac.createMediaStreamSource(st).connect(an);
+      const d = new Uint8Array(an.frequencyBinCount);
+      const loop = () => {
+        if (this.mac !== ac) return;
+        this.raf = requestAnimationFrame(loop);
+        const v = $('#voice'); if (!v) return;
+        an.getByteFrequencyData(d);
+        const w = v.querySelectorAll('.vw'); v.classList.add('metered');
+        w.forEach((el, i) => { const b = 2 + (i <= 10 ? i : 20 - i) * 3, x = this.deaf ? 0 : Math.min(1, Math.max(0, (d[b] + d[b + 1] + d[b + 2]) / 3 - 40) / 150); el.style.transform = `scale(${(.8 + x * .2).toFixed(3)})`; });
+      };
+      loop();
+    } catch (e) { this.mst = null; }
+  },
+
+  /* ---- Rückfragen ---- */
+  tell(text) {
+    if (!S.set.voiceAsk || !window.speechSynthesis) return;
+    try {
+      const u = new SpeechSynthesisUtterance(text), vs = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang || ''));
+      const v = vs.sort((a, b) => Caller.rank(b) - Caller.rank(a))[0];
+      u.lang = 'de-DE'; if (v) u.voice = v; u.rate = 1.08;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  },
+  /* opts: [{ l: Beschriftung, v: Zahl (sprechbar), yes: bool, f: Aktion }] */
+  ask(text, opts, say) { this.q = { text, opts, turn: this.turnKey() }; this.note = ''; this.flash = false; clearTimeout(this.bt); this.big = '?'; beep(520, .09, 'triangle', .05); beep(700, .12, 'triangle', .05, .1); this.tell(say || text); this.draw(); },
+  info(text, say) { this.flash = false; this.big = ''; this.note = text; this.draw(); if (say) this.tell(say === true ? text : say); },
+  pick(i) { const q = this.q; if (!q || !q.opts[i]) return; this.q = null; this.big = ''; q.opts[i].f(); this.draw(); },
+  turnKey() { const P = this.play(); if (!P) return ''; return P.kind === 'x01' ? P.m.legs.length + '/' + X.leg(P.m).v.length + '/' + P.m.cur.vd.length : P.g.log.length + '/' + P.g.vd.length + '/' + P.g.turn; },
+  /* Eine Aufnahme wurde eingetragen (egal ob per Stimme, Kamera oder Hand) */
+  booked(s) { this.note = ''; this.last = { t: Date.now(), s }; this.q = null; this.big = String(s); clearTimeout(this.bt); this.flash = true; this.bt = setTimeout(() => { this.big = ''; this.flash = false; this.heard = ''; this.draw(); }, 2200); },
+
+  /* ---- Verstehen ---- */
+  names() { const P = this.play(); return (P.kind === 'x01' ? P.m.players : P.g.players).map(p => p.name); },
+  mode() {
+    const P = this.play(); if (!P) return '';
+    if (P.kind === 'x01') return P.m.cfg.input === 'darts' ? 'darts' : 'sum';
+    const g = P.g, d = tgDef(g), s = g.players[g.turn].s, k = d.input(s, g.cfg);
+    return k === 'hits' ? 'hits' : k === 'score' ? 'sum' : d.pad(s, g.cfg);
+  },
+  human() { const P = this.play(); if (!P || P.busy) return false; return P.kind === 'x01' ? !P.m.over && !P.m.pending && P.m.players[P.m.cur.turn].kind !== 'bot' : !P.g.over && P.g.players[P.g.turn].kind !== 'bot'; },
+  usable(r) { return !!(r.nums.length || r.darts.length || r.hits.length || r.undo || r.no || r.yes || r.bust || r.check || r.next || r.off || r.rest || r.ord != null || (r.odd && r.mult) || (r.open && this.mode() === 'smt')); },
+  /* alts: [{ t: Text, c: Sicherheit 0–1 (0 = unbekannt) }], beste Vermutung zuerst */
+  take(alts) {
+    if (!this.on || !this.play()) return;
+    const nm = this.names(), ps = alts.map(a => Object.assign(VX.parse(a.t, nm), { c: a.c }));
+    let i = ps.findIndex(r => this.usable(r) && !r.unk); if (i < 0) i = ps.findIndex(r => this.usable(r));
+    this.heard = alts[0].t.trim(); this.note = '';
+    if (i < 0) { if (!$('#modal-root .mwrap') && !this.q && this.human()) this.note = 'Darin war kein Score. Sag nur die Zahl, zum Beispiel „sechzig“.'; this.draw(); return; }
+    const r = ps[i]; this.heard = r.text; r.guess = i > 0;
+    r.alt = [...new Set(ps.filter(p => !p.mult && p.nums.length === 1).map(p => p.nums[0]))];
+    this.act(r); this.draw();
+  },
+  act(r) {
+    const P = this.play();
+    if ($('#modal-root .mwrap')) return this.modalAnswer(r);
+    if ($('#legov')) { if (r.undo || r.no) ACT.undo(); else if (r.next || r.yes) ACT.legnext(); return; }
+    if (r.off && !r.nums.length && !r.darts.length) { this.stop(); toast('Audio-Modus aus'); return; }
+    if (this.q && this.q.turn !== this.turnKey()) this.q = null;
+    if (this.q && this.answer(r)) return;
+    const val = r.nums.length || r.darts.length || r.hits.length;
+    if (r.unk >= 3) { this.note = 'Klingt nach einem Gespräch, deshalb nichts eingetragen.'; return; }
+    if (r.undo && !val) { if (!P.undo.length) this.note = 'Es gibt nichts zurückzunehmen.'; else { ACT.undo(); this.q = null; this.last = null; this.big = ''; this.note = 'Zurückgenommen. Sag den Score noch mal.'; } return; }
+    if (r.no && !val) {
+      if (this.last && Date.now() - this.last.t < 8000 && P.undo.length) this.ask(`Letzte Eingabe (${this.last.s}) zurücknehmen?`, [{ l: 'Ja, zurücknehmen', yes: true, f: () => { ACT.undo(); this.last = null; this.note = 'Zurückgenommen. Sag den Score noch mal.'; } }, { l: 'Nein, stimmt so', yes: false, f: () => {} }]);
+      return;
+    }
+    if (!this.human()) { if (val) this.note = 'Der Gegner ist noch dran.'; return; }
+    if (r.corr && !r.self && P.undo.length && this.last) { ACT.undo(); this.last = null; if (!this.human()) return; }
+    const md = this.mode();
+    if (md === 'sum') return P.kind === 'x01' ? this.sumX01(r) : this.sumTG(r);
+    if (md === 'darts') return this.dartsX01(r);
+    this.training(r, md);
+  },
+  /* Antwort auf eine offene Rückfrage */
+  answer(r) {
+    const o = this.q.opts, n = r.nums.length === 1 && !r.mult ? r.nums[0] : null;
+    let i = n != null ? o.findIndex(x => x.v === n) : -1;
+    if (i < 0 && r.bust) i = o.findIndex(x => x.bust);
+    if (i < 0 && r.yes && !r.nums.length) i = o.findIndex(x => x.yes === true);
+    if (i < 0 && r.no && !r.nums.length && !r.darts.length) i = o.findIndex(x => x.yes === false);
+    if (i >= 0) { this.pick(i); return true; }
+    if (r.yes && !r.nums.length && !r.darts.length) { this.note = 'Bitte sag eine der angezeigten Möglichkeiten.'; return true; }
+    if (r.nums.length || r.darts.length || r.undo) { this.q = null; this.big = ''; }
+    return false;
+  },
+  again: { l: 'Neu ansagen', yes: false, f() { Voice.heard = ''; Voice.note = 'Sag den Score noch mal.'; } },
+  /* Aufnahme zählt doppelt oder gleich nach dem Eintragen kommt eine andere Zahl */
+  tooSoon(n, go) {
+    const l = this.last, P = this.play(); if (!l || Date.now() - l.t > 4000 || !P.undo.length) return false;
+    if (l.s === n) { this.note = `${n} ist schon eingetragen.`; return true; }
+    this.ask(`${l.s} ist gerade eingetragen. Durch ${n} ersetzen?`, [{ l: `Ja, ${n} statt ${l.s}`, v: n, yes: true, f: () => { ACT.undo(); this.last = null; go(); } }, { l: 'Nein, nächste Aufnahme', f: () => { this.last = null; go(); } }, { l: `${l.s} lassen`, v: l.s, yes: false, f: () => {} }]);
+    return true;
+  },
+  /* Zahl aus dem Gehörten bestimmen; fragt nach, wenn es nicht eindeutig ist. ok(n, sicher) */
+  number(r, ok, bad) {
+    const n = r.nums;
+    const three = n.length === 3 && !r.mult && n.every(v => ONE_DART.includes(v) || v === 0);
+    if (three && !(n[0] === n[1] && n[1] === n[2] && n[0] > 60)) { const s = sum(n); this.ask(`${n.join(' + ')} = ${s}. Als Aufnahme eintragen?`, [{ l: `Ja, ${s}`, v: s, yes: true, f: () => ok(s) }, this.again], `Zusammen ${s}?`); return; }
+    let v = n[0];
+    if (n.length === 2 && n[0] === 1 && n[1] >= 10 && n[1] <= 80) { v = 100 + n[1]; this.ask(`${v}, richtig?`, [{ l: `Ja, ${v}`, v, yes: true, f: () => ok(v) }, this.again]); return; }
+    if (new Set(n).size > 1) {
+      const c = [...new Set(n)].filter(x => !bad(x)).slice(0, 3);
+      if (!c.length) { this.info('Das waren mehrere Zahlen. Sag bitte nur den Score der Aufnahme.', true); return; }
+      this.ask('Ich habe mehrere Zahlen gehört. Welche ist der Score?', [...c.map(x => ({ l: String(x), v: x, f: () => ok(x) })), this.again], 'Welche Zahl?'); return;
+    }
+    const why = bad(v), tw = VX.twin(v);
+    const others = r.alt.filter(x => x !== v && !bad(x));
+    if (why) {
+      const c = [...new Set([...others, ...(tw && !bad(tw) ? [tw] : [])])].slice(0, 2);
+      if (c.length) this.ask(`${why} Meintest du ${c.join(' oder ')}?`, [...c.map((x, i) => ({ l: String(x), v: x, yes: c.length === 1 ? true : undefined, f: () => ok(x) })), this.again]);
+      else { this.info(why + ' Sag den Score bitte noch mal.', true); this.big = '?'; this.draw(); setTimeout(() => { if (!this.q && this.big === '?') { this.big = ''; this.draw(); } }, 2500); }
+      return;
+    }
+    if (tw != null && others.includes(tw)) return this.ask(`${v} oder ${tw}?`, [{ l: String(v), v, yes: true, f: () => ok(v) }, { l: String(tw), v: tw, f: () => ok(tw) }, this.again]);
+    if ((r.c > 0 && r.c < .45 || r.guess) && others.length) return this.ask(`${v} oder ${others[0]}?`, [{ l: String(v), v, yes: true, f: () => ok(v) }, { l: String(others[0]), v: others[0], f: () => ok(others[0]) }, this.again]);
+    if (r.c > 0 && r.c < .45 || r.guess || r.odd || r.unk || S.set.voiceCheck === 'always') return this.ask(`${v}, richtig?`, [{ l: `Ja, ${v}`, v, yes: true, f: () => ok(v) }, this.again]);
+    ok(v);
+  },
+  sumX01(r) {
+    const P = this.play(), m = P.m, c = m.cur, p = c.turn, rem = c.rem[p], out = m.cfg.outMode, me = m.players[p];
+    const imposs = v => v > 180 || IMPOSSIBLE.has(v) ? `${v} ist mit drei Darts nicht möglich.` : '';
+    /* anderer Spieler genannt */
+    const who = r.names.find(i => i !== p && m.players[i].kind !== 'bot');
+    if (who != null && !r.names.includes(p)) { const rr = Object.assign({}, r, { names: [] }); return this.ask(`Gerade wirft ${me.name}, nicht ${m.players[who].name}. Trotzdem für ${me.name} eintragen?`, [{ l: `Ja, für ${me.name}`, yes: true, f: () => this.sumX01(rr) }, this.again]); }
+    if (r.bust) {
+      let v = null; for (const x of [rem - 1, ...range(rem + 1, 180)]) if (x > 0 && x <= 180 && !IMPOSSIBLE.has(x) && X.isBust(rem, x, null, out)) { v = x; break; }
+      if (v == null) this.info(`Bei ${rem} Rest kannst du nicht überwerfen. Welcher Score war es?`, true); else submitVisitScore(v);
+      return;
+    }
+    if (r.rest) {
+      if (!r.nums.length) { const rt = bestRoute(rem, 3, out); this.info(`${rem} Rest${rt ? ': ' + rt.map(VSEG).join(', ') : ''}`, `${rem} Rest. ${rt ? rt.map(VSEG).join(', ') : ''}`); return; }
+      const s = rem - r.nums[0];
+      if (s < 0 || imposs(s)) { this.info(`Rest ${r.nums[0]} geht von ${rem} aus nicht. Sag bitte den Score.`, true); return; }
+      this.ask(`Rest ${r.nums[0]} heißt ${s} geworfen. Eintragen?`, [{ l: `Ja, ${s}`, v: s, yes: true, f: () => this.bookX01(s) }, this.again]); return;
+    }
+    if (r.check && !r.nums.length && !r.darts.length) { if (rem > 180 || (out !== 'straight' && !minDarts(rem, out)) || imposs(rem)) this.info(`${rem} lässt sich nicht mit drei Darts checken. Welcher Score war es?`, true); else this.bookX01(rem); return; }
+    if (r.open) { this.info(`${({ T: 'Triple', D: 'Doppel', S: 'Single' })[r.open]} … und welches Feld?`, true); return; }
+    /* einzelne Darts angesagt: „Triple 20, 20, 5“ */
+    if ((r.mult || r.bull || r.miss) && !r.odd && r.darts.every(Boolean)) {
+      const d = r.darts, s = sum(d.map(segVal)), txt = d.map(VSEG).join(', ');
+      if (d.length > 3) { this.info('Das waren mehr als drei Darts. Sag die Aufnahme bitte noch mal.', true); return; }
+      const over = X.isBust(rem, s, null, out) && s > 0, end = s === rem && canFinishWith(d[d.length - 1], out);
+      if (this.tooSoon(s, () => this.sumX01(r))) return;
+      const go = () => submitDarts(d);
+      if ((d.length === 3 || end) && !r.unk && !r.guess && !(r.c > 0 && r.c < .45) && !over && S.set.voiceCheck !== 'always') return go();
+      if (d.length === 3 || end || over) return this.ask(`${txt} = ${s}${over ? ', das wäre überworfen' : ''}. Eintragen?`, [{ l: over ? 'Ja, überworfen' : `Ja, ${s}`, v: s, yes: true, bust: over, f: go }, this.again]);
+      return this.ask(`${txt} = ${s}. War das die ganze Aufnahme?`, [{ l: `Ja, ${s}`, v: s, yes: true, f: () => submitDarts(d.concat(Array(3 - d.length).fill('M'))) }, { l: 'Nein, neu ansagen', yes: false, f: this.again.f }]);
+    }
+    if (r.odd && r.mult) { this.info('Das Feld gibt es nicht. Sag die Aufnahme bitte noch mal.', true); return; }
+    if (!r.nums.length) { if (r.yes || r.next || r.hits.length || r.ord != null) this.note = 'Sag den Score deiner Aufnahme, zum Beispiel „sechzig“.'; return; }
+    this.number(r, v => { if (!this.tooSoon(v, () => this.bookX01(v))) this.bookX01(v); }, imposs);
+  },
+  /* Score gegen den Reststand prüfen und eintragen */
+  bookX01(v) {
+    const P = this.play(), m = P.m, c = m.cur, p = c.turn, rem = c.rem[p], out = m.cfg.outMode;
+    const go = async () => {
+      /* schon erfasste Einzeldarts (Kamera) werden durch die angesagte Summe ersetzt */
+      const vd = c.vd, ld = c.ld[p], inn = c.innNow, n0 = X.leg(m).v.length;
+      if (vd.length) { c.ld[p] -= vd.length; c.vd = []; c.innNow = c.inn[p]; }
+      await submitVisitScore(v);
+      if (vd.length && m.cur === c && X.leg(m).v.length === n0) { c.vd = vd; c.ld[p] = ld; c.innNow = inn; this.repaint(); }
+    };
+    if (v > 0 && v !== rem && X.isBust(rem, v, null, out)) {
+      const tw = VX.twin(v), alt = tw && tw <= rem && !X.isBust(rem, tw, null, out) && !IMPOSSIBLE.has(tw) ? tw : null;
+      return this.ask(`${v} bei ${rem} Rest wäre überworfen. Stimmt das?`, [{ l: 'Ja, überworfen', v, yes: true, bust: true, f: go }, ...(alt ? [{ l: `Es war ${alt}`, v: alt, f: () => this.bookX01(alt) }] : []), this.again]);
+    }
+    if (v === rem && out !== 'straight' && !minDarts(rem, out)) return this.ask(`${rem} lässt sich nicht mit drei Darts checken. War es überworfen?`, [{ l: 'Ja, überworfen', yes: true, bust: true, f: go }, this.again]);
+    go();
+  },
+  dartsX01(r) {
+    const P = this.play(), m = P.m, rem = X.live(m, m.cur.turn), left = 3 - m.cur.vd.length;
+    if (r.rest || r.bust || r.check) return this.sumX01(r);
+    if (r.open) { this.info(`${({ T: 'Triple', D: 'Doppel', S: 'Single' })[r.open]} … und welches Feld?`, true); return; }
+    if (r.odd && r.mult) { this.info('Das Feld gibt es nicht. Sag den Dart bitte noch mal.', true); return; }
+    if (r.zero && !r.darts.length) r.darts = ['M'];
+    /* Zahl ohne passendes Feld: die Summe der ganzen Aufnahme */
+    if (r.darts.some(d => !d)) {
+      const v = r.nums.find(x => x > 20 && x !== 25 && x !== 50);
+      if (r.nums.length > 1 || v > 180 || IMPOSSIBLE.has(v)) { this.info(`${v} ist kein einzelnes Feld. Sag zum Beispiel „Triple 20“.`, true); return; }
+      const t = v % 3 === 0 && v <= 60 ? 'T' + v / 3 : v % 2 === 0 && v <= 40 ? 'D' + v / 2 : null;
+      return this.ask(`${v} ist kein einzelnes Feld. Was meinst du?`, [{ l: `Ganze Aufnahme: ${v}`, v, yes: true, f: () => this.bookX01(v) }, ...(t ? [{ l: VSEG(t), f: () => submitDarts([t]) }] : []), this.again], `${v} als ganze Aufnahme?`);
+    }
+    if (!r.darts.length) { this.note = 'Sag den Dart, zum Beispiel „Triple 20“ oder „daneben“.'; return; }
+    if (r.darts.length > left) { this.info(`In dieser Aufnahme ${left === 1 ? 'fehlt nur noch ein Dart' : `fehlen noch ${left} Darts`}. Sag sie bitte noch mal.`, true); return; }
+    const s = sum(r.darts.map(segVal)), txt = r.darts.map(VSEG).join(', '), over = s > 0 && X.isBust(rem, s, r.darts[r.darts.length - 1], m.cfg.outMode);
+    const one = r.nums.length === 1 && !r.mult && r.darts.length === 1, tw = one ? VX.twin(r.nums[0]) : null;
+    const go = () => { submitDarts(r.darts); this.pop(txt); };
+    if (over) return this.ask(`${txt} wäre überworfen. Stimmt das?`, [{ l: 'Ja, überworfen', yes: true, bust: true, f: go }, this.again]);
+    if (r.unk || r.guess || r.odd || (tw && r.alt.includes(tw)) || (r.c > 0 && r.c < .45) || S.set.voiceCheck === 'always') return this.ask(`${txt}, richtig?`, [{ l: 'Ja', v: one ? r.nums[0] : undefined, yes: true, f: go }, this.again]);
+    go();
+  },
+  sumTG(r) {
+    if ((r.mult || r.bull || r.miss) && !r.odd && r.darts.length <= 3 && r.darts.every(Boolean)) { r = Object.assign({}, r, { nums: [sum(r.darts.map(segVal))], mult: false, alt: [], odd: r.darts.length < 3 }); }
+    if (!r.nums.length || r.mult) { this.note = 'Sag die Punkte dieser Aufnahme.'; return; }
+    const go = v => tgHuman('score', v);
+    this.number(r, v => { if (!this.tooSoon(v, () => go(v))) go(v); }, v => v > 180 || IMPOSSIBLE.has(v) ? `${v} ist mit drei Darts nicht möglich.` : '');
+  },
+  training(r, md) {
+    const P = this.play(), g = P.g, t = tgTarget(g);
+    if (md === 'hits') {
+      const n = r.nums.length === 1 ? r.nums[0] : r.nums.length ? null : r.hits.length ? sum(r.hits) : null;
+      if (n == null) { this.note = 'Sag, wie viele der drei Darts getroffen haben.'; return; }
+      if (n > 3) { this.info(`${n} Treffer gehen mit drei Darts nicht. Wie viele waren es?`, true); return; }
+      const go = () => tgHuman('hits', n);
+      if (this.tooSoon(n, go)) return;
+      if (r.unk || r.guess || (r.c > 0 && r.c < .45) || S.set.voiceCheck === 'always') return this.ask(`${n} Treffer, richtig?`, [{ l: `Ja, ${n}`, v: n, yes: true, f: go }, this.again]);
+      return go();
+    }
+    let ds = null;
+    if (md === 'hm') {
+      const k = tKey(t.m === 0 && t.n !== 25 ? { n: t.n, m: 1 } : t);
+      ds = r.hits.length ? r.hits.map(h => h ? k : 'M') : r.yes ? [k] : r.zero ? ['M'] : r.darts.length && r.darts.every(d => d && (d === 'M' || isHitT(t, d))) ? r.darts : null;
+      if (!ds) { this.note = 'Sag „Treffer“ oder „daneben“.'; return; }
+    } else if (md === 'smt') {
+      const M = { S: 1, D: 2, T: 3 };
+      if (r.open && !r.darts.length) ds = [t.n === 25 ? (r.open === 'D' ? 'D25' : 'S25') : r.open + t.n];
+      else if (r.zero) ds = ['M'];
+      else if (r.darts.length && r.darts.every(Boolean)) ds = r.darts;
+      if (!ds) { this.note = `Sag „Single“, „Doppel“, „Triple“ oder „daneben“.`; return; }
+      const off = ds.find(d => d !== 'M' && segN(d) !== t.n);
+      if (off) { this.info(`Ziel ist ${tLabel(t)}. ${VSEG(off)} zählt hier nicht, sag dann „daneben“.`, true); return; }
+    } else {
+      ds = r.zero ? ['M'] : r.darts.length && r.darts.every(Boolean) ? r.darts.map((d, i) => d[0] === 'S' && !r.mult && d !== 'S25' ? t.any + d.slice(1) : d) : null;
+      if (!ds || ds.some(d => d !== 'M' && d[0] !== t.any)) { this.note = `Sag das ${t.any === 'D' ? 'Doppel' : 'Triple'} oder „daneben“.`; return; }
+    }
+    if (ds.length > 3 - g.vd.length) { this.info('Das waren zu viele Darts für diese Aufnahme.', true); return; }
+    const go = () => { const turn = g.turn; for (const d of ds) { if (App.play !== P || P.g.over || P.g.turn !== turn) break; tgHuman('dart', d); } this.pop(ds.map(VSEG).join(', ')); };
+    if (r.unk || r.guess || (r.c > 0 && r.c < .45) || S.set.voiceCheck === 'always') return this.ask(`${ds.map(VSEG).join(', ')}, richtig?`, [{ l: 'Ja', yes: true, f: go }, this.again]);
+    go();
+  },
+  pop(txt) { if (!this.flash) this.note = 'Eingetragen: ' + txt; },
+  /* Dialoge „Darts auf Doppel?“ und „Game Shot!“ per Stimme beantworten */
+  onModal(el) {
+    if (!this.on || !this.play()) return;
+    const cob = el.querySelector('#cob'), big = el.querySelector('.bigchoice'); if (!cob && !big) return;
+    el.querySelector('.mbody').insertAdjacentHTML('beforeend', `<p class="vhint">${icon('mega')} Du kannst die Antwort auch ${this.engine === 'mic' ? 'sagen' : 'ins Diktierfeld sprechen, sobald der Dialog zu ist, oder antippen'}.</p>`);
+    if (this.engine === 'field') el.querySelector('.vhint').textContent = 'Bitte antippen, danach geht es mit dem Diktieren weiter.';
+    this.tell(big || !cob.querySelector('[data-cn]') ? 'Wie viele Darts gingen aufs Doppel?' : 'Mit welchem Dart gecheckt?');
+  },
+  modalAnswer(r) {
+    const el = $('#modal-root .mwrap:last-child'), cob = el.querySelector('#cob'), big = el.querySelector('.bigchoice');
+    if (!cob && !big) return;
+    const n = r.ord != null ? r.ord : r.nums.length === 1 ? r.nums[0] : r.zero || r.miss ? 0 : null;
+    const press = s => { const b = el.querySelector(s); if (b) b.click(); return !!b; };
+    if (big) { if (n != null && press(`[data-mv="${n}"]`)) return; if (r.no || r.undo) return el.close(null); return this.tell('Bitte eine der angezeigten Zahlen.'); }
+    if (r.no || r.undo) return el.close(null);
+    if (n != null) {
+      const cn = !el._cn && el.querySelector('[data-cn]');
+      if (cn) { if (!press(`[data-cn="${n}"]`)) return this.tell('Mit dem Dart geht es nicht. Welcher war es?'); el._cn = 1; if (el.querySelector('[data-cd]')) return this.tell('Und wie viele Darts aufs Doppel?'); }
+      else if (!press(`[data-cd="${n}"]`)) return this.tell('Das geht nicht auf. Wie viele Darts waren es?');
+      return press('.primary');
+    }
+    if (r.yes) press('.primary');
+  },
+
+  /* ---- Diktierfeld ---- */
+  field(el, now) {
+    clearTimeout(this.ft);
+    let v = el.value; const used = this.used;
+    /* die iPhone-Diktierfunktion schreibt schon verarbeiteten Text manchmal erneut ins Feld */
+    if (used && Date.now() - used.t < 20000 && v.length > used.v.length && v.toLowerCase().startsWith(used.v.toLowerCase())) v = v.slice(used.v.length);
+    v = v.trim(); if (!v) return;
+    const go = () => { if (document.activeElement === el || now) { this.used = { v: el.value, t: Date.now() }; el.value = ''; this.take([{ t: v, c: 0 }]); } };
+    if (now) go(); else this.ft = setTimeout(go, /^\s*\d{1,2}\s*$/.test(v) ? 1600 : 1200);
+  },
+
+  /* ---- Oberfläche ---- */
+  hint() {
+    const P = this.play(), md = this.mode();
+    if (md === 'sum') { const s = ['„Sechzig“', '„Hundertvierzig“', '„Triple 20, 20, 5“', '„Waschmaschine“', '„Kein Score“']; return 'Sag zum Beispiel ' + s[(P.kind === 'x01' ? X.leg(P.m).v.length : P.g.log.length) % s.length]; }
+    if (md === 'darts') return 'Sag zum Beispiel „Triple 20“, „fünf“ oder „daneben“';
+    if (md === 'hits') return 'Sag die Zahl der Treffer, null bis drei';
+    if (md === 'hm') return 'Sag „Treffer“ oder „daneben“';
+    if (md === 'smt') return 'Sag „Single“, „Doppel“, „Triple“ oder „daneben“';
+    return 'Sag das getroffene Feld oder „daneben“';
+  },
+  html() {
+    const seg = (r1, r2, i) => sector(r1, r2, i * 18 - 7.6, i * 18 + 7.6);
+    const W = SEG.map((_, i) => `<path class="vw" d="${seg(70, 100, i)}" fill="${i % 2 ? BC.gr : BC.rd}"/>`).join('');
+    return `<div id="voice" class="vox"><div class="vorb" aria-hidden="true"><svg viewBox="-104 -104 208 208"><circle class="vglow" r="66"/><g>${W}</g><circle class="vcore" r="62"/></svg><div class="vmid"></div></div>
+      <div class="vtxt" aria-live="polite"><div class="vst"></div><div class="vsub"></div></div><div class="vq" hidden></div>
+      <form class="vform" hidden><label class="vsr" for="vfield">Score diktieren oder tippen</label><input type="text" id="vfield" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Hier diktieren oder tippen"><button class="btn primary" type="submit">OK</button></form>
+      <div class="vfoot"></div></div>`;
+  },
+  state() {
+    if (this.q) return 'ask';
+    if (this.flash) return 'ok';
+    if (this.deaf) return 'speak';
+    const P = this.play();
+    if (!this.human()) return 'wait';
+    if (this.engine === 'field') return 'field';
+    if (this.err) return 'err';
+    return this.hearing ? 'hear' : this.live ? 'listen' : 'start';
+  },
+  draw() {
+    const v = $('#voice'), P = this.play(); if (!v || !P) return;
+    if (this.q && this.q.turn !== this.turnKey()) { this.q = null; this.big = ''; }
+    const st = this.state(), pl = P.kind === 'x01' ? P.m.players[P.m.cur.turn] : P.g.players[P.g.turn];
+    v.dataset.st = st; v.dataset.en = this.engine;
+    const typed = !this.q && !this.flash ? P.input : '';
+    const mid = typed || this.big, set = (s, h) => { const e = v.querySelector(s); if (e._h !== h) { e._h = h; e.innerHTML = h; } };
+    set('.vmid', mid ? `<b>${esc(mid)}</b>` : icon('mic'));
+    const pend = P.kind === 'x01' && P.m.pending;
+    const T = { ask: this.q && esc(this.q.text), ok: 'Eingetragen', speak: 'Oche spricht …', wait: pend ? 'Leg beendet, sag „weiter“' : `${esc(pl.name)} wirft …`, field: 'Diktieren', err: 'Mikrofon aus', hear: 'Ich höre dich …', listen: pl.kind === 'me' && (P.kind !== 'x01' || soloHuman(P.m)) ? 'Ich höre zu' : `${esc(pl.name)}, ich höre zu`, start: 'Mikrofon startet …' };
+    set('.vst', T[st]);
+    set('.vsub', this.note ? esc(this.note) : this.err && !this.q ? this.ERR[this.err] : this.heard && st !== 'wait' ? `Gehört: „${esc(this.heard)}“` : st === 'wait' ? '' : esc(this.hint()));
+    const q = v.querySelector('.vq'); q.hidden = !this.q;
+    set('.vq', this.q ? this.q.opts.map((o, i) => `<button class="btn ${i ? '' : 'primary'}" data-act="vpick" data-v="${i}">${esc(o.l)}</button>`).join('') : '');
+    v.querySelector('.vform').hidden = this.engine !== 'field';
+    const x = P.kind === 'x01', md = x && P.m.cfg.input;
+    set('.vfoot', `${x ? `<div class="vseg" role="group" aria-label="Was du ansagst"><button class="${md === 'visit' ? 'on' : ''}" aria-pressed="${md === 'visit'}" data-act="inputmode" data-v="visit">Summe</button><button class="${md === 'darts' ? 'on' : ''}" aria-pressed="${md === 'darts'}" data-act="inputmode" data-v="darts">Einzeldarts</button></div>` : ''}
+      ${this.err && this.SR() && !ARTIFACT ? `<button class="btn sm" data-act="vengine" data-v="mic">Erneut versuchen</button>` : this.engine === 'mic' ? `<button class="btn ghost sm" data-act="vengine" data-v="field">Diktierfeld</button>` : this.SR() && !ARTIFACT ? `<button class="btn ghost sm" data-act="vengine" data-v="mic">${icon('mic')} Freihändig</button>` : ''}
+      <button class="btn ghost sm" data-act="vhelp">Hilfe</button><button class="btn ghost sm" data-act="voice">${icon('keypad')} Tasten</button>`);
+  },
+  help() {
+    const row = (a, b) => `<tr><td><b>${a}</b></td><td>${b}</td></tr>`;
+    modal({ title: 'Das kannst du sagen', wide: true, html: `<table class="vhelp"><tbody>
+      ${row('„Sechzig“, „hundertvierzig“', 'Score der Aufnahme')}
+      ${row('„Triple 20, 20, 5“', 'Drei einzelne Darts, Oche rechnet zusammen')}
+      ${row('„Waschmaschine“, „Maximum“', '26 und 180')}
+      ${row('„Kein Score“, „überworfen“', '0 Punkte oder Bust')}
+      ${row('„Check“', 'Rest ausgemacht')}
+      ${row('„Rest 361“', 'Oche rechnet aus, was du geworfen hast')}
+      ${row('„Rest?“', 'Oche nennt deinen Rest und den Weg')}
+      ${row('„Korrektur 45“, „zurück“', 'Letzte Eingabe ändern oder zurücknehmen')}
+      ${row('„Weiter“', 'Nächstes Leg')}${row('„Stopp“', 'Audio-Modus aus')}</tbody></table>
+      <p class="muted small">Oche fragt nach, wenn eine Zahl unsicher klingt (16 oder 60), mit drei Darts nicht möglich ist, überworfen wäre oder direkt nach der letzten kommt.</p>`, buttons: [{ l: 'Alles klar', v: null, cls: 'primary' }] });
+  }
+};
+document.addEventListener('visibilitychange', () => { if (Voice.on) Voice.sync(); });
+document.addEventListener('submit', e => { if (e.target.matches('.vform')) { e.preventDefault(); const f = $('#vfield'); if (f.value.trim()) Voice.field(f, true); f.focus({ preventScroll: true }); } });
+document.addEventListener('input', e => { if (e.target.id === 'vfield') Voice.field(e.target); });
+/* iPhone: die Tastatur verdeckt sonst den unteren Teil des Spielbildschirms */
+function fitKeyboard() { const h = $('#play'); if (!h) return; const f = document.activeElement && document.activeElement.id === 'vfield' && Voice.mobile && window.visualViewport; h.style.height = f ? visualViewport.height + 'px' : ''; if (f) window.scrollTo(0, 0); }
+if (window.visualViewport) visualViewport.addEventListener('resize', fitKeyboard);
+document.addEventListener('focusin', fitKeyboard); document.addEventListener('focusout', () => setTimeout(fitKeyboard, 50));
+/* Mehrere Darts auf einmal eintragen; „Rückgängig“ nimmt sie zusammen zurück */
+function submitDarts(ds) {
+  const P = App.play, m = P.m, n = P.undo.length, leg = X.leg(m), k = leg.v.length;
+  for (const d of ds) { if (App.play !== P || P.m !== m || m.pending || X.leg(m) !== leg || leg.v.length !== k) break; submitDart(d); }
+  if (P.undo.length > n + 1) { P.undo.length = n + 1; persistPlay(); }
+}
+/* Spielbildschirm neu zeichnen, ohne den Audio-Bereich auszutauschen (sonst verliert das Diktierfeld den Fokus) */
+function paintPlay(host, html) {
+  const keep = $('#voice', host), t = document.createElement('template'); t.innerHTML = html;
+  const slot = keep && t.content.querySelector('#voice');
+  if (!slot) { host.innerHTML = html; return; }
+  const nm = slot.closest('.pmain'), om = keep.closest('.pmain'), box = keep.parentElement;
+  [...host.children].forEach(c => { if (c !== om) c.remove(); });
+  [...t.content.children].forEach(c => { if (c !== nm) host.insertBefore(c, c.compareDocumentPosition(nm) & 4 ? om : null); });
+  om.className = nm.className;
+  [...box.childNodes].forEach(c => { if (c !== keep) c.remove(); });
+  let after = false; [...slot.parentElement.childNodes].forEach(c => { if (c === slot) after = true; else box.insertBefore(c, after ? null : keep); });
+  [...om.children].forEach(c => { if (c !== box) c.remove(); });
+  [...nm.children].forEach(c => { if (c !== slot.parentElement) om.append(c); });
+}
+
 /* ===== Grafik: Akzentfarbe, Farbschema, Hintergrund, Board-Design ===== */
 const ACCENTS = { red: ['#e5383b', '#fff', 'Rot'], orange: ['#f06a25', '#fff', 'Orange'], gold: ['#e3b23c', '#17130a', 'Gold'], green: ['#1fa45c', '#fff', 'Grün'], cyan: ['#1fb5c4', '#06171a', 'Türkis'], blue: ['#3d86f0', '#fff', 'Blau'], violet: ['#9b6ef3', '#fff', 'Violett'], pink: ['#e0609a', '#fff', 'Pink'], sand: ['#d8c39a', '#16130d', 'Sisal'], custom: [null, null, 'Eigene'] };
 const SKINS = {
@@ -2787,6 +3426,7 @@ async function maybeBot() {
 }
 function afterVisitFx(m) {
   const l = m.cur.last; if (!l) return;
+  if (m.players[l.p].kind !== 'bot') Voice.booked(l.b ? 'Bust' : l.s);
   Cam.mark(camLabel(m.players[l.p].name, l.b ? 'Bust' : String(l.s), l.darts.map(d => d.k)));
   if (l.b) { SFX.bust(); callScore(0, true); }
   else if (m.pending && X.leg(m).w === l.p) { SFX.leg(); }
@@ -2971,21 +3611,22 @@ function renderX01() {
     </article>`;
   }).join('');
   const lastDarts = (c.vd.length ? c.vd : (c.last ? c.last.darts : [])).filter(d => d.x != null);
-  const boardInput = human && cfg.input === 'darts' && S.set.padStyle === 'board';
-  host.innerHTML = `<header class="ptop">
+  const boardInput = human && !Voice.on && cfg.input === 'darts' && S.set.padStyle === 'board';
+  paintPlay(host, `<header class="ptop">
       <button class="iconbtn" data-act="quit" aria-label="Spiel beenden">${icon('x')}</button>
       <div class="pinfo"><b>${esc(head)}</b><span>${esc(setInfo)}</span></div>
-      ${camBtn()}<button class="iconbtn" data-act="mstats" aria-label="Live-Statistik">${icon('chart')}</button>
+      ${camBtn()}${Voice.btn()}<button class="iconbtn" data-act="mstats" aria-label="Live-Statistik">${icon('chart')}</button>
       <button class="iconbtn" data-act="undo" aria-label="Rückgängig">${icon('undo')}</button>
     </header>
     <section class="pcards n${m.n}">${cards}</section>
     <section class="pmain ${boardInput ? 'boardin' : ''}">
-      <div class="pinput">${human ? (cfg.input === 'darts' ? dartPad(boardInput) : keypad(m)) : botPanel(m)}</div>
+      <div class="pinput">${Voice.on ? Voice.html() : human ? (cfg.input === 'darts' ? dartPad(boardInput) : keypad(m)) : botPanel(m)}</div>
       <aside class="pside">
         <div class="pboard ${boardInput ? 'inp' : ''}">${boardSVG({ input: boardInput, darts: boardInput ? c.vd.filter(d => d.x != null) : lastDarts, label: 'Letzte Aufnahme' })}</div>
         ${visitLog(m)}
       </aside>
-    </section>`;
+    </section>`);
+  Voice.draw();
 }
 function keypad(m) {
   const P = App.play, c = m.cur, p = c.turn, rem = c.rem[p];
@@ -3262,6 +3903,7 @@ function tgHuman(kind, val) {
   const t = tgTarget(g);
   if (kind === 'dart' ? isHitT(t, val.k) : kind === 'hits' ? val > 0 : val >= 100) SFX.hit(); else if (kind !== 'dart') SFX.miss();
   tgApply(g, kind, val);
+  if (kind !== 'dart') Voice.booked(val);
   persistPlay();
   if (g.over) return tgDone();
   renderTG();
@@ -3344,7 +3986,8 @@ function renderTG() {
       <div class="pc-meta"><span>${esc(def.sub(q.s, g.cfg))}</span></div></article>`).join('');
   const darts = (g.vd.length ? g.vd : (g.last ? g.last.darts : [])).filter(d => d.x != null);
   let pad = '';
-  if (!human) pad = `<div class="botp"><div class="botava">${icon('bot')}</div><div><b>${esc(pl.name)}</b> wirft …<div class="muted">Undo stoppt den Bot</div></div></div>`;
+  if (Voice.on) pad = (kind === 'dart' ? `<div class="vslots big">${[0, 1, 2].map(k => `<span class="${g.vd[k] ? (g.vd[k].k === 'M' ? 'f miss' : 'f') : ''}">${g.vd[k] ? segLabel(g.vd[k].k) : ''}</span>`).join('')}</div>` : '') + Voice.html();
+  else if (!human) pad = `<div class="botp"><div class="botava">${icon('bot')}</div><div><b>${esc(pl.name)}</b> wirft …<div class="muted">Undo stoppt den Bot</div></div></div>`;
   else if (kind === 'hits') pad = `<div class="lbl center">Treffer auf ${esc(tLabel(t))} in dieser Aufnahme</div><div class="hitpad">${[0, 1, 2, 3].map(h => `<button data-act="tgh" data-v="${h}">${h}</button>`).join('')}</div>`;
   else if (kind === 'score') pad = tgKeypad();
   else {
@@ -3356,15 +3999,16 @@ function renderTG() {
     if (g.vd.length && human) pad += `<div class="kpfoot"><span></span><button class="btn ghost sm" data-act="undo">⌫ Letzter Dart</button></div>`;
   }
   const log = g.log.slice(-6).reverse().map(l => `<li><span>${esc(g.players[l.p].name)}</span><b>${l.d.length ? l.d.map(segLabel).join(' · ') : esc(l.l)}</b></li>`).join('');
-  host.innerHTML = `<header class="ptop">
+  paintPlay(host, `<header class="ptop">
       <button class="iconbtn" data-act="quit" aria-label="Training beenden">${icon('x')}</button>
       <div class="pinfo"><b>${esc(def.name)}</b><span>${esc(def.sub(s, g.cfg))}</span></div>
-      ${camBtn()}<button class="iconbtn" data-act="undo" aria-label="Rückgängig">${icon('undo')}</button></header>
+      ${camBtn()}${Voice.btn()}<button class="iconbtn" data-act="undo" aria-label="Rückgängig">${icon('undo')}</button></header>
     <section class="pcards n${g.players.length}">${cards}</section>
     <section class="pmain tgmain">
       <div class="pinput"><div class="tgt"><span class="lbl">Ziel</span><b>${esc(tLabel(t))}</b></div>${pad}</div>
       <aside class="pside"><div class="pboard">${boardSVG({ hl: hlFor(t), darts, label: 'Ziel ' + tLabel(t) })}</div>${log ? `<ul class="tglog">${log}</ul>` : ''}</aside>
-    </section>`;
+    </section>`);
+  Voice.draw();
 }
 function tgKeypad() {
   const P = App.play, val = P.input || '';
@@ -3949,6 +4593,12 @@ function viewSettings() {
       <div class="row gap wrap"><button class="btn sm" data-act="camtest">${icon('cam')} Kamera testen</button><button class="btn sm" data-act="camcal">${icon('crosshair')} Board kalibrieren${Auto.ready() ? ' (neu)' : ''}</button></div>
       <p class="muted small"><b>Position:</b> Das ganze Board samt Zahlenring sollte im Bild sein und mindestens die Hälfte der Bildhöhe füllen. Handy ca. 60–100 cm vor dem Board, leicht seitlich unterhalb, fest stehend; notfalls mit dem Zoom-Regler heranzoomen. Board gut ausleuchten und beim Kalibrieren noch keine Darts stecken lassen. Beim Kalibrieren sucht Oche das Board selbst (rote/grüne Ringe, Felder und die Zahlen für die Lage der 20). Du prüfst nur, ob die gelben Linien auf den Drähten und die gelben Zahlen auf den echten Zahlen liegen, sonst ziehst du die Punkte oder drehst mit ↺ ↻. Verrutscht die Kamera leicht oder änderst du den Zoom, richtet Oche das Board von selbst neu aus. Danach zählt Oche jeden Dart selbst und fragt nach, wenn er nah an einem Draht steckt. Darts neben dem Board trägst du mit „Daneben“ ein, Fehler korrigierst du mit Rückgängig.</p>
       <p class="muted small">${ARTIFACT ? 'In der Claude-Ansicht blockiert der Browser die Kamera. Live-Bild und Replay funktionieren in der Oche-HTML-Datei (unten unter „App“) oder auf deiner Oche-Website.' : 'Tipp: Handy oder Webcam seitlich vom Board in 1–2 m Abstand aufstellen. Im Spiel startet die Taste R das letzte Replay.'}</p></section>
+    <section class="card"><h3>Audio-Modus</h3><p class="muted">Tippe im Spiel auf das Megafon und sag deine Scores an. Oche rechnet herunter und fragt nach, wenn etwas nicht stimmen kann.</p>
+      <div class="lbl">Sprache, in der du ansagst</div>${chips('voiceLang', [['de', 'Deutsch'], ['en', 'Englisch']])}
+      <div class="lbl">Rückfragen</div>${chips('voiceCheck', [['smart', 'Nur wenn etwas unsicher ist'], ['always', 'Jeden Score bestätigen']])}
+      ${tog('voiceAsk', 'Rückfragen laut vorlesen')}
+      <p class="muted small">Freihändig klappt es am besten in Chrome oder Edge am Laptop. In der App auf dem iPhone-Home-Bildschirm erlaubt Apple die Spracherkennung bisher meist nicht, dort diktierst du über das Mikrofon der Tastatur ins Diktierfeld. Zum Erkennen kann der Browser den Ton an seinen Anbieter schicken (z. B. Google, Microsoft oder Apple). Oche selbst speichert keinen Ton.</p>
+      <button class="btn sm" data-act="vhelp">Was kann ich sagen?</button></section>
     <section class="card"><h3>Ton & Ansage</h3>${tog('sound', 'Soundeffekte')}${tog('caller', 'Score-Ansage per Sprachausgabe')}
       <div class="lbl">Sprache der Ansage</div>${chips('callLang', [['en', 'Englisch („One hundred and eighty!“)'], ['de', 'Deutsch']])}
       <div class="lbl">Stil</div>${chips('callStyle', [['pro', 'Arena – rau und lang gezogen'], ['crisp', 'Klar – knackig und präzise'], ['calm', 'Sachlich']])}
@@ -4464,7 +5114,7 @@ function render() {
     if (!$('#play')) main.innerHTML = '<div id="play" class="play"></div>';
     const k = App.play.kind;
     if (k === 'x01') renderX01(); else if (k === 'x01sum') renderX01Summary(); else if (k === 'tg') renderTG(); else if (k === 'tgsum') renderTGSummary();
-    Cam.sync();
+    Cam.sync(); Voice.sync();
     return;
   }
   document.body.classList.remove('playing');
@@ -4480,7 +5130,7 @@ function render() {
   djRefresh();
   if (v === 'statistik') mountStatsCharts();
   if (v === 'einstellungen') checkDesk();
-  Cam.sync();
+  Cam.sync(); Voice.sync();
   window.scrollTo(0, y);
   App.lastView = v;
 }
@@ -4587,6 +5237,7 @@ const ACT = {
     { const P = App.play; if (S.set.cam && S.set.camAuto && Auto.ready() && P && P.kind === 'x01' && P.m.cfg.input !== 'darts') { P.m.cfg.input = 'darts'; P.input = ''; persistPlay(); } }
     const P = App.play; if (P && P.kind === 'x01') renderX01(); else if (P && P.kind === 'tg') renderTG();
   },
+  voice() { Voice.toggle(); }, vpick(el) { Voice.pick(+el.dataset.v); }, vengine(el) { Voice.use(el.dataset.v); }, vhelp() { Voice.help(); },
   camclose() { if (App.play) ACT.cam(); else { Cam.testing = false; Cam.sync(); } },
   camtest() { Cam.testing = true; Cam.err = ''; Cam.sync(); },
   camswap() { S.set.camSrc = S.set.camSrc === 'phone' ? 'local' : 'phone'; S.set.camSrcSet = true; saveSettings(false); if (S.set.camSrc === 'local') Link.drop(); Cam.restart(); if (!App.play) render(); },
@@ -4667,7 +5318,7 @@ const CH = {
 /* Tastenfeld */
 function typeDigit(d) { const P = App.play; if (!P || P.busy) return; if ((P.input || '').length >= 3) return; P.input = ((P.input || '') + d).replace(/^0+(?=\d)/, ''); SFX.tap(); updKp(); }
 function updKp() {
-  const P = App.play, v = $('#kpv'), a = $('#kpa'); if (!v) return;
+  const P = App.play, v = $('#kpv'), a = $('#kpa'); if (Voice.on) Voice.draw(); if (!v) return;
   const val = P.input || '';
   v.textContent = val === '' ? '0' : val; v.classList.toggle('ph', val === '');
   if (a && P.kind === 'x01') { const m = P.m, rem = m.cur.rem[m.cur.turn], n = +val; a.textContent = val === '' ? '' : (n > 180 || IMPOSSIBLE.has(n)) ? 'nicht möglich' : (n > 0 && X.isBust(rem, n, null, m.cfg.outMode)) ? 'Bust' : 'Rest ' + (rem - n); }
