@@ -4916,8 +4916,8 @@ function viewStats() {
   return `<section class="phead"><h1>${title}</h1></section>
   <div class="tabs sectabs">${[['over', 'Übersicht'], ['games', 'Spiele'], ['ana', 'Analyse']].map(([v, l]) => `<button class="${sec === v ? 'on' : ''}" data-act="sf" data-k="sec" data-v="${v}" aria-pressed="${sec === v}">${l}</button>`).join('')}</div>
   <div class="filters">${[['days', 'Zeitraum', [[7, '7 Tage'], [30, '30 Tage'], [90, '90 Tage'], [365, '1 Jahr'], [0, 'Gesamt']]],
-    ['opp', 'Gegner', [['all', 'Alle Gegner'], ['bot', 'Bot'], ['guest', 'Mitspieler'], ['solo', 'Solo']]],
-    ['start', 'Startpunkte', [['', 'Alle Modi'], ...[301, 501, 701, 1001].map(v => [v, v])]]].map(([k, l, o]) => `<label><span>${l}</span><select id="sf-${k}" data-ch="sfsel" data-k="${k}">${o.map(([v, t]) => `<option value="${v}" ${String(f[k]) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}</div>
+    ['opp', 'Gegner', [['all', 'Alle'], ['bot', 'Bot'], ['guest', 'Mitspieler'], ['solo', 'Solo']]],
+    ['start', 'Startpunkte', [['', 'Alle'], ...[301, 501, 701, 1001].map(v => [v, v])]]].map(([k, l, o]) => `<label><span>${l}</span><select id="sf-${k}" data-ch="sfsel" data-k="${k}">${o.map(([v, t]) => `<option value="${v}" ${String(f[k]) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}</div>
   ${sec === 'games' ? histHTML(games, f) : sec === 'ana' ? statAnalysis() : statOverview()}`;
   function statOverview() { return `<section class="tiles">${tiles.map(t => `<div class="tile"><span class="tl">${t[0]}</span><b class="tv">${t[1]}</b>${t[2] ? `<span class="ts">${t[2]}</span>` : ''}</div>`).join('')}</section>
   <section class="card"><h3>Hohe Aufnahmen</h3><div class="tons">${[['180', a.c180], ['140+', a.c140], ['100+', a.c100], ['60+', a.c60]].map(([l, v]) => `<div><span>${l}</span><b>${v}</b><small>${per(v)}</small></div>`).join('')}</div>
