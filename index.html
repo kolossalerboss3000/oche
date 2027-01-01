@@ -714,6 +714,15 @@ html:has(.play > .pmain) body{position:fixed;inset:0;width:100%}
   .dpad{gap:6px}.dpad>:not(.nums){flex-shrink:0}
   .nums{grid-auto-rows:minmax(30px,1fr);gap:5px}
 }
+/* Menüleiste unten: hängt am Seitengerüst statt am Sichtfenster (position:fixed), weil iOS das Sichtfenster
+   nach dem Schließen der Tastatur verkleinert lassen kann. Gescrollt wird in #main, siehe pageY/pageTo. */
+@media screen and (max-width:900px){
+  html:has(body:not(.playing)){height:100%;overflow:hidden}
+  body:not(.playing){position:relative;height:100%;min-height:0;overflow:hidden}
+  body:not(.playing) #main{height:100%;overflow:hidden auto;overscroll-behavior:none;scroll-padding-block:72px 90px;padding-bottom:0}
+  body:not(.playing) #main::after{content:"";display:block;height:calc(96px + env(safe-area-inset-bottom))}
+  body:not(.playing) :is(#side,#bgfx,#toasts,#modal-root .mwrap){position:absolute}
+}
 /* niedrige Handy-Bildschirme (Safari mit Leisten): Tastenfeld und Fußzeile dürfen sich nicht überlagern */
 @media(max-width:760px) and (max-height:720px){
   .keys{grid-auto-rows:minmax(31px,1fr);gap:6px}.keys button{line-height:1;padding:0}
@@ -1383,7 +1392,7 @@ function modal({ title = '', html = '', buttons = [{ l: 'OK', v: true, cls: 'pri
     el.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
       ${title ? `<h2>${esc(title)}</h2>` : ''}<div class="mbody">${html}</div>
       ${buttons.length ? `<div class="mbtns">${buttons.map((b, i) => `<button class="btn ${b.cls || ''}" data-mi="${i}">${b.l}</button>`).join('')}</div>` : ''}</div>`;
-    const close = v => { el.remove(); document.removeEventListener('keydown', key, true); resolve(v); };
+    const close = v => { dropFocus(el); el.remove(); document.removeEventListener('keydown', key, true); resolve(v); };
     const key = e => {
       if (e.key === 'Escape' && dismiss) { e.stopPropagation(); close(null); }
       if (e.key === 'Enter' && !e.target.matches('textarea,input')) { const p = buttons.findIndex(b => (b.cls || '').includes('primary')); if (p >= 0) { e.preventDefault(); e.stopPropagation(); const v = el.mval ? el.mval(buttons[p].v) : buttons[p].v; if (v !== KEEP) close(v); } }
@@ -5648,6 +5657,13 @@ const VIEWS = {
   spieler: [viewSpieler, 'Spieler', 'user'], rangliste: [viewRangliste, 'Rangliste', 'chart'], kalender: [viewKalender, 'Kalender', 'cal']
 };
 const curView = () => { const h = location.hash.slice(1); return Net.hashCode() ? 'online' : VIEWS[h] ? h : 'start'; };
+/* Schmale Ansicht scrollt in #main, breite Ansicht und Spielbildschirm im Fenster */
+const inMain = () => getComputedStyle($('#main')).overflowY === 'auto';
+const pageY = () => inMain() ? $('#main').scrollTop : scrollY;
+function pageTo(y) { if (inMain()) { $('#main').scrollTop = y; window.scrollTo(0, 0); } else window.scrollTo(0, y); }
+/* Tastatur sauber schließen, bevor ihr Eingabefeld aus der Seite verschwindet */
+function dropFocus(box) { const a = document.activeElement; if (a && a !== box && box.contains(a) && a.matches('input,textarea,select')) a.blur(); }
+document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (inMain() && !(a && a.matches('input,textarea,select'))) window.scrollTo(0, 0); }, 60));
 function go(v) { App.play = null; if (location.hash.slice(1) !== v) location.hash = v; else render(); }
 function render() {
   resetCharts(); tip.hide();
@@ -5667,7 +5683,8 @@ function render() {
   $('#nav').innerHTML = navHTML(area);
   $('#asw .asw').innerHTML = areaSwitch(area);
   $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
-  const y = App.lastView === v ? scrollY : 0;
+  const y = App.lastView === v ? pageY() : 0;
+  if (App.lastView !== v) dropFocus(main);
   const pc = $('#pchip'); if (pc) pc.innerHTML = profChipHTML();
   main.innerHTML = `<header class="mtop"><a class="mlogo" href="#start" aria-label="Oche Startseite">${LOGO}<b>Oche</b></a>${area === 'scorer' ? profChipHTML() : ''}</header><nav class="asw" aria-label="Bereich">${areaSwitch(area)}</nav><div class="view v-${v}">${VIEWS[v][0]()}</div>`;
   document.title = area === 'journal' ? VIEWS[v][1] + ' – Oche Journal' : 'Oche Dart-Trainer';
@@ -5675,7 +5692,7 @@ function render() {
   if (v === 'statistik') mountStatsCharts();
   if (v === 'einstellungen') checkDesk();
   Cam.sync(); Voice.sync();
-  window.scrollTo(0, y);
+  pageTo(y);
   App.lastView = v;
 }
 function navHTML(area) {
@@ -5709,14 +5726,14 @@ const ACT = {
     if (!netName()) return;
     const c = S.set.x01;
     Net.host({ start: +c.start, inMode: c.inMode, outMode: c.outMode, format: c.format, bestOf: !!c.bestOf, legs: c.legs, sets: c.sets, legsPerSet: c.legsPerSet, first: c.starter });
-    if (location.hash !== '#online') location.hash = 'online'; render(); window.scrollTo(0, 0);
+    if (location.hash !== '#online') location.hash = 'online'; render(); pageTo(0);
   },
   netjoin() {
     const code = ($('#netcode').value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     if (code.length !== 6) { toast('Der Raumcode hat 6 Zeichen', 'warn'); $('#netcode').focus(); return; }
     if (S.cur && S.cur.net && S.cur.net.code === code) { location.hash = 'online'; resumePlay(); return; }
     if (!netName()) return;
-    Net.join(code); if (location.hash !== '#online') location.hash = 'online'; render(); window.scrollTo(0, 0);
+    Net.join(code); if (location.hash !== '#online') location.hash = 'online'; render(); pageTo(0);
   },
   netstop() { Net.stop(); render(); },
   netcopy() { copyText(Net.url()); },
