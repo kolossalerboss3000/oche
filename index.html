@@ -112,7 +112,7 @@ input[type=range]{width:100%;accent-color:var(--ac);min-height:36px}
 .spark{margin-top:4px;max-width:100%}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .grid2>.card{margin-bottom:18px}
-.foldh{flex:1;min-width:0;margin-bottom:12px}.row>.foldh+.linkbtn{margin:-10px 0 2px}
+.foldh{flex:1;min-width:0;margin-bottom:12px}.row>.foldh+.linkbtn{margin:-10px 0 2px}.folded .row>.foldh+.linkbtn{margin-bottom:-10px}
 .foldbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;margin:-10px 0;padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:left;cursor:pointer}
 .foldbtn .ic{flex:none;width:22px;height:22px;fill:none;stroke:var(--ink2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
 .foldbtn:hover .ic{stroke:var(--ink)}
@@ -5155,8 +5155,8 @@ const Fold = {
     c.append(body); c.dataset.fkey = key;
     if (v === 'start') {
       const li = body.querySelector('li'), n = body.querySelectorAll('li').length;
-      const g = li && li.querySelector('.gname b'), val = li && li.querySelector('.gval');
-      const txt = g ? g.textContent + (val ? ' · ' + val.textContent : '') : li ? li.textContent.trim() : '';
+      const g = li && li.querySelector('.hi-n b'), val = li && li.querySelector('.hi-sc');
+      const txt = g ? g.textContent + (val ? ' · ' + [...val.childNodes].map(x => x.textContent).join(' ') : '') : li ? li.textContent.trim() : '';
       if (txt) { const p = document.createElement('p'); p.className = 'foldpv muted small'; p.textContent = txt; if (n > 1) { const b = document.createElement('b'); b.textContent = ' +' + (n - 1); const w = document.createElement('span'); w.textContent = txt; p.replaceChildren(w, b); } c.append(p); }
     }
     this.show(c, this.closed(key));
