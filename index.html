@@ -127,10 +127,6 @@ input[type=range]{width:100%;accent-color:var(--ac);min-height:36px}
 .tips li{display:flex;gap:12px;align-items:flex-start;padding:12px;background:var(--bg2);border-radius:calc(12px*var(--rk));border:1px solid var(--line)}
 .tips li .ic{color:var(--ac);margin-top:2px}
 .tips b{color:var(--ink)}
-.glist{list-style:none;margin:0;padding:0}
-.glist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:calc(8px*var(--rk))}
-.glist li:hover{background:var(--bg2)}
-.glist li:last-child{border-bottom:0}
 .gico{display:grid;place-items:center;width:38px;height:38px;border-radius:calc(10px*var(--rk));background:var(--card2);color:var(--ink2)}
 .gname b,.gname small{display:block}.gname small{color:var(--ink3);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gval{font-family:var(--fd);font-size:20px;font-weight:600;white-space:nowrap}
@@ -203,9 +199,30 @@ input[type=range]{width:100%;accent-color:var(--ac);min-height:36px}
 .bn b,.bn small{display:block}.bn small{color:var(--ink3);font-size:13px}
 .bbar{height:8px;background:var(--line);border-radius:var(--pill);overflow:hidden}.bbar i{display:block;height:100%;background:var(--ac);border-radius:var(--pill)}
 
+@media(max-width:600px){.blist .brow{grid-template-columns:auto minmax(0,1fr)}.blist .brow .bbar{display:none}.blist .brow>.row{grid-column:2}}
+.bform [hidden]{display:none}.bform .fld b{color:var(--ink);margin-left:6px}.bgap{margin:0 0 12px;padding:10px 12px;border-left:3px solid var(--ac);background:var(--bg2);font-size:14px}
+
 /* Statistik */
-.filters{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-start;margin-bottom:16px}
-.filters .chips{margin:0}.filters select{width:auto;min-width:140px}
+.sectabs{display:flex;width:100%;max-width:520px;margin-bottom:16px;flex-wrap:nowrap}.sectabs button{flex:1;min-height:44px}
+.tons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;text-align:center}
+.tons div{background:var(--bg2);border:1px solid var(--line);border-radius:calc(12px*var(--rk));padding:12px 6px}
+.tons span{display:block;color:var(--ink2);font-weight:600}.tons b{display:block;font-family:var(--fd);font-size:clamp(30px,5vw,42px);line-height:1.1}
+.tons small{display:block;color:var(--ink3);font-size:12.5px}
+.hlist{list-style:none;margin:0;padding:0}
+.hday{font-size:14px;color:var(--ink3);font-weight:600;padding:16px 4px 6px}
+.hi{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 8px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:calc(8px*var(--rk))}
+.hi:hover{background:var(--bg2)}.hi:last-child{border-bottom:0}
+.hi .res{width:30px;height:30px;padding:0}.hi .res .ic{width:16px;height:16px}
+.hi-n{min-width:0}.hi-n b,.hi-n small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hi-n small{color:var(--ink3);font-size:13px}
+.hi-sc{font-family:var(--fd);font-size:28px;font-weight:700;text-align:right;white-space:nowrap}.hi-sc small{display:block;font:500 11.5px var(--fb);color:var(--ink3)}
+.hi-st{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:3px 14px;font-size:13.5px;color:var(--ink2);margin-top:3px}.hi-st b{color:var(--ink)}
+.llist{display:grid;gap:0;margin-top:4px}
+.llist div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.llist span{color:var(--ink3);font-size:13px}.llist small{color:var(--ink2);font-size:13px;margin-left:8px}.llist em{font:600 20px var(--fd)}
+.llist .me b{color:var(--ac)}
+@media(max-width:600px){.recs,.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.hi-st{grid-column:1/-1}.sb1{grid-template-columns:repeat(2,minmax(0,1fr))}.tons{gap:6px}}
+.filters{display:flex;gap:10px;margin-bottom:16px;max-width:620px}
+.filters label{flex:1;min-width:0}.filters span{display:block;font-size:13px;color:var(--ink3);margin-bottom:4px}.filters select{width:100%;min-width:0;text-overflow:ellipsis}
 .tabs{display:flex;flex-wrap:wrap;background:var(--bg2);border:1px solid var(--line);border-radius:calc(12px*var(--rk));padding:3px;gap:2px}
 .tabs button{border:0;background:transparent;padding:8px 12px;border-radius:calc(9px*var(--rk));cursor:pointer;color:var(--ink2);font-weight:500;min-height:38px}
 .tabs button.on{background:var(--card2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
@@ -430,13 +447,22 @@ input[type=range]{width:100%;accent-color:var(--ac);min-height:36px}
 .finalscore{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .fs{display:flex;flex-direction:column}.fs span{color:var(--ink2);font-size:14px}.fs b{font-family:var(--fd);font-size:48px;line-height:1}
 .fsx{font-family:var(--fd);font-size:36px;color:var(--ink3);font-style:normal}
-.duel{display:grid;gap:10px}
-.drow{display:grid;grid-template-columns:70px minmax(0,1fr) 130px minmax(0,1fr) 70px;align-items:center;gap:10px}
-.drow>span{text-align:center;color:var(--ink2);font-size:14px}
-.dv{font-family:var(--fd);font-size:22px;font-weight:600;text-align:center}.dv.lead{color:var(--ac)}
-.dbar{height:10px;background:var(--line);border-radius:var(--pill);overflow:hidden;display:flex}
-.dbar.l{justify-content:flex-end}.dbar i{display:block;height:100%;background:var(--s1);border-radius:var(--pill)}
-.dbar.r i{background:var(--s2)}
+.sbh{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4px 14px;align-items:center;text-align:center;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.sbh.many{display:flex;flex-wrap:wrap;justify-content:space-around}
+.sbh span{display:block;color:var(--ink2);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sbh b{display:block;font-family:var(--fd);font-size:46px;line-height:1.05}.sbh .ld b{color:var(--ac)}
+.sbh i{font-style:normal;color:var(--ink3);font-size:13px}
+.sbr{display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,auto) minmax(0,1fr);gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);text-align:center}
+.sbr>span{color:var(--ink2);font-size:14px}
+.sbr b{font-family:var(--fd);font-size:25px;font-weight:600;line-height:1.1}.sbr b.ld{color:var(--ac)}
+.sbr.top b{font-size:38px}
+.sbr small,.sb1 small{display:block;font:500 12px var(--fb);color:var(--ink3)}
+.sbm summary{cursor:pointer;padding:12px 0;color:var(--ink2);font-weight:500;text-align:center;min-height:44px}
+.sbm[open] summary{border-bottom:1px solid var(--line)}
+.sb1{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sb1 div{background:var(--bg2);border:1px solid var(--line);border-radius:calc(12px*var(--rk));padding:10px 12px}
+.sb1 span{display:block;font-size:13px;color:var(--ink2)}.sb1 b{font-family:var(--fd);font-size:26px;font-weight:600}
+.sbm .sb1{margin-top:12px}
 .trlist{display:flex;flex-wrap:wrap;gap:8px}
 .trlist span{display:flex;flex-direction:column;align-items:center;min-width:64px;padding:8px;border-radius:calc(10px*var(--rk));background:var(--bg2);border:1px solid var(--line);font-family:var(--fd);font-size:22px;font-weight:600}
 .trlist span.ok{border-color:#2e6b3a}.trlist small{font:500 12px var(--fb);color:var(--ink2)}
@@ -461,11 +487,9 @@ input[type=range]{width:100%;accent-color:var(--ac);min-height:36px}
   .kpfoot .muted{display:none}
   .hitpad{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(84px,1fr)}
   .hmpad{grid-auto-rows:minmax(96px,1fr)}
-  .drow{grid-template-columns:52px minmax(0,1fr) 96px minmax(0,1fr) 52px;gap:6px}
   .brow{grid-template-columns:auto minmax(0,1fr) auto}.bbar{display:none}
   .two{grid-template-columns:minmax(0,1fr)}
   .tcard{grid-template-columns:72px minmax(0,1fr)}.board.mini{width:72px}
-  .glist li{grid-template-columns:auto minmax(0,1fr) auto}.glist .res{display:none}
 }
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink3)}.stack td:empty{display:none}.stack td.acts{text-align:start}}
 
@@ -895,10 +919,10 @@ function setupCost(k) {
   if (m === 3) return ({ 20:2, 19:2.05, 18:2.1, 17:2.15, 16:2.2, 15:2.25 })[n] ?? 2.4 + (20 - n) * .03;
   return 3.5;
 }
-function finishCost(k, out) {
+function finishCost(k, out, fav) {
   const n = segN(k), m = segM(k);
   if (out === 'straight') return setupCost(k) - 1;
-  const base = DBL_PREF[n] ?? (n === 1 ? 2.5 : n % 2 ? 1 : .8);
+  const base = fav && m === 2 && n === fav ? -1.2 : DBL_PREF[n] ?? (n === 1 ? 2.5 : n % 2 ? 1 : .8);
   return m === 3 ? base + .2 : base;
 }
 function canFinishWith(k, out) {
@@ -907,24 +931,25 @@ function canFinishWith(k, out) {
   return m === 2 || (out === 'master' && m === 3);
 }
 const ROUTES = {};
-function routeTable(out) {
-  if (ROUTES[out]) return ROUTES[out];
+function routeTable(out, fav) {
+  const key = fav ? out + fav : out;
+  if (ROUTES[key]) return ROUTES[key];
   const best = [null, [], [], []], cost = [null, [], [], []];
   const fin = DARTS.filter(d => canFinishWith(d[0], out));
   const put = (k, rem, route, c) => { if (cost[k][rem] === undefined || c < cost[k][rem]) { cost[k][rem] = c; best[k][rem] = route; } };
-  for (const f of fin) put(1, f[1], [f[0]], finishCost(f[0], out));
-  for (const a of DARTS) for (const f of fin) put(2, a[1] + f[1], [a[0], f[0]], setupCost(a[0]) + finishCost(f[0], out));
+  for (const f of fin) put(1, f[1], [f[0]], finishCost(f[0], out, fav));
+  for (const a of DARTS) for (const f of fin) put(2, a[1] + f[1], [a[0], f[0]], setupCost(a[0]) + finishCost(f[0], out, fav));
   for (let i = 0; i < DARTS.length; i++) for (let j = i; j < DARTS.length; j++) {
     let a = DARTS[i], b = DARTS[j];
     if (b[1] > a[1]) [a, b] = [b, a];
     const c0 = setupCost(a[0]) + setupCost(b[0]);
-    for (const f of fin) put(3, a[1] + b[1] + f[1], [a[0], b[0], f[0]], c0 + finishCost(f[0], out));
+    for (const f of fin) put(3, a[1] + b[1] + f[1], [a[0], b[0], f[0]], c0 + finishCost(f[0], out, fav));
   }
-  return (ROUTES[out] = best);
+  return (ROUTES[key] = best);
 }
-function bestRoute(rem, darts = 3, out = 'double') {
+function bestRoute(rem, darts = 3, out = 'double', fav) {
   if (rem < 1 || rem > 180) return null;
-  const t = routeTable(out);
+  const t = routeTable(out, fav);
   if (out !== 'straight' && rem === 50 && darts >= 2 && t[2][50]) return t[2][50];
   for (let d = 1; d <= darts; d++) if (t[d][rem]) return t[d][rem];
   return null;
@@ -969,40 +994,81 @@ class Bot {
   constructor(p = {}, rand = Math.random) {
     this.avg = p.avg || 50;
     this.form = p.form ?? .12;  // Formschwankung pro Leg
-    this.sigma = p.sigma || sigmaForAvg(this.avg);
+    this.favD = +p.favD || 0;   // Lieblingsdoppel (0 = automatisch)
+    this.favT = +p.favT || 20;  // Triple beim Punkten
+    this.nerve = p.nerve || 0;  // >0 nervenstark, <0 nervös
+    this.dq = p.dq ? Math.max(.01, Math.min(.95, p.dq / 100)) : 0; // feste Trefferquote je Dart aufs Doppel
+    this.sigma = p.sigma || (this.dq || this.favT !== 20 ? sigmaFitted(p) : sigmaForAvg(this.avg));
     this.dbl = (p.dbl || 1) * dblBase(this.sigma); // >1 = schwächer auf Doppel
     this.rand = rand;
     this.newLeg();
   }
-  newLeg() { this.legSigma = this.sigma * Math.exp(gauss(this.rand) * this.form); }
-  throwAt(k) {
+  newLeg() { this.legForm = Math.exp(gauss(this.rand) * this.form); this.legSigma = this.sigma * this.legForm; }
+  /* Gewählte Doppelquote: erst entscheiden, ob der Dart sitzt, dann einen passenden Einschlag ziehen */
+  throwDbl(k, press) {
+    const bull = k === 'D25', [ax, ay] = aimPoint(k), s = this.legSigma * this.dbl;
+    let q = this.dq * (bull ? .6 : 1) * Math.exp(this.form * this.form / 2) / this.legForm;
+    if (press) q *= 1 + .25 * this.nerve;
+    if (this.rand() < Math.min(.97, q)) {
+      const a = bull ? this.rand() * 2 * Math.PI : (SEG.indexOf(segN(k)) * 18 + (this.rand() - .5) * 16) * Math.PI / 180;
+      const d = bull ? Math.sqrt(this.rand()) * 6 : 162.6 + this.rand() * 6.8;
+      const x = d * Math.sin(a), y = -d * Math.cos(a);
+      if (segAt(x, y) === k) return { k, x, y };
+    }
+    for (let i = 0, f = 1; ; i++) {
+      if (i > 20) f *= 1.2;
+      const x = ax + gauss(this.rand) * s * .92 * f, y = ay + gauss(this.rand) * s * 1.08 * f, h = segAt(x, y);
+      if (h !== k) return { k: h, x, y };
+    }
+  }
+  aim(rem, dl, out, needIn) { return aimX01(rem, dl, out, needIn, this.favD, this.favT); }
+  throwAt(k, press) {
+    if (this.dq && segM(k) === 2) return this.throwDbl(k, press);
     const [ax, ay] = aimPoint(k);
-    const s = this.legSigma * (segM(k) === 2 ? this.dbl : 1);
+    const s = this.legSigma * (segM(k) === 2 ? this.dbl * (press ? 1 - .15 * this.nerve : 1) : 1);
     const x = ax + gauss(this.rand) * s * .92, y = ay + gauss(this.rand) * s * 1.08;
     return { k: segAt(x, y), x, y };
   }
 }
 
-function leaveQuality(x, out) {
+/* Streuung so wählen, dass der Match-Average trotz eigener Doppelquote / anderem Triple stimmt */
+const FIT = new Map();
+function sigmaFitted(p) {
+  const avg = p.avg || 50, key = [avg, p.dq, p.favD, p.favT, p.form].join('|');
+  if (FIT.has(key)) return FIT.get(key);
+  let lo = Math.log(2.5), hi = Math.log(160);
+  for (let i = 0; i < 9; i++) {
+    const mid = (lo + hi) / 2, b = new Bot(Object.assign({}, p, { sigma: Math.exp(mid) }), mulberry(99));
+    let pts = 0, d = 0;
+    for (let l = 0; l < 120; l++) { const r = simLegStrict(b); pts += r.pts; d += r.darts; }
+    if (pts / d * 3 > avg) lo = mid; else hi = mid;
+  }
+  const s = Math.exp((lo + hi) / 2);
+  FIT.set(key, s);
+  return s;
+}
+
+function leaveQuality(x, out, fav) {
   if (x > 170) return 20 - (x - 170) * .05;
-  const r = bestRoute(x, 3, out);
+  if (fav && x === fav * 2) return 60;
+  const r = bestRoute(x, 3, out, fav);
   if (!r) return 8;
   if (r.length === 1) return 52 + ({ 32:4, 40:3, 16:2, 24:2, 36:2, 20:1, 8:1 })[x] | 0;
   if (r.length === 2) return 44 + (x <= 60 ? 4 : x <= 100 ? 0 : -2);
   return 36;
 }
 const DIFF = { T20:0, T19:1, T18:2, T17:3, T16:3, T15:4 };
-function aimX01(rem, dartsLeft, out = 'double', needIn = false) {
-  if (needIn) return 'D20';
-  const r = bestRoute(rem, dartsLeft, out);
+function aimX01(rem, dartsLeft, out = 'double', needIn = false, favD = 0, favT = 20) {
+  if (needIn) return 'D' + (favD || 20);
+  const r = bestRoute(rem, dartsLeft, out, favD);
   if (r) return r[0];
-  if (rem > 230) return 'T20';
+  if (rem > 230) return 'T' + favT;
   let best = 'T20', bq = -1e9;
   for (const [k, v] of DARTS) {
     if (segM(k) === 2) continue;
     const left = rem - v;
     if (left < (out === 'straight' ? 1 : 2)) continue;
-    const q = leaveQuality(left, out) - (segM(k) === 3 ? (DIFF[k] ?? 6) : k === 'S25' ? 4 : 0) + v * .01;
+    const q = leaveQuality(left, out, favD) - (segM(k) === 3 ? (DIFF[k] ?? 6) : k === 'S25' ? 4 : 0) + v * .01;
     if (q > bq) { bq = q; best = k; }
   }
   return best;
@@ -1015,7 +1081,7 @@ function simLegStrict(bot, start = 501, out = 'double') {
   while (darts < 400) {
     const before = rem; let vis = 0, bust = false, done = false;
     for (let d = 0; d < 3; d++) {
-      const aim = aimX01(rem, 3 - d, out);
+      const aim = bot.aim(rem, 3 - d, out);
       if (out !== 'straight' && oneDartFinish(rem, out)) dblAtt++;
       const h = bot.throwAt(aim), v = segVal(h.k);
       darts++;
@@ -3208,11 +3274,29 @@ const BOT_PRESETS = [
   { id: 'b105', name: 'Weltklasse', avg: 105 }
 ];
 const DBL_LV = { 0.82: 'stark', 1: 'normal', 1.22: 'schwach' };
-const FORM_LV = { 0.05: 'konstant', 0.12: 'normal', 0.22: 'launisch' };
+const TEMPO_LV = { '': 'wie in den Einstellungen', slow: 'langsam', normal: 'normal', fast: 'schnell', instant: 'sofort' };
+const NERVE_LV = { '-1': 'nervös', 0: 'normal', 1: 'nervenstark' };
+const formTxt = f => f < .03 ? 'wie ein Uhrwerk' : f < .09 ? 'konstant' : f < .17 ? 'normal' : f < .26 ? 'launisch' : 'unberechenbar';
+/* Alles, was das Wurfverhalten eines Bots bestimmt (Bereiche geprüft, auch für Importe) */
+function botOpts(b) {
+  const o = { avg: clamp(+b.avg || 50, 15, 120), dbl: +b.dbl || 1, form: b.form != null && isFinite(+b.form) ? clamp(+b.form, 0, .4) : .12 };
+  if (+b.dq) o.dq = clamp(+b.dq, 1, 95);
+  if ([20, 19, 18, 17, 16, 15, 14, 12, 10, 8, 6, 4].includes(+b.favD)) o.favD = +b.favD;
+  if ([19, 18].includes(+b.favT)) o.favT = +b.favT;
+  if (+b.nerve) o.nerve = clamp(+b.nerve, -1, 1);
+  if (b.speed && BOT_DELAY[b.speed] != null) o.speed = b.speed;
+  return o;
+}
+const botPlayer = b => Object.assign({ kind: 'bot', name: b.name }, botOpts(b));
+const botDelay = pl => BOT_DELAY[pl.speed] ?? BOT_DELAY[S.set.botSpeed] ?? 650;
+function botTags(b) {
+  const f = b.form ?? .12;
+  return [b.dq ? `Doppelquote ${Math.round(b.dq)} %` : b.dbl && b.dbl !== 1 ? 'Doppel ' + DBL_LV[b.dbl] : '', formTxt(f) !== 'normal' ? formTxt(f) : '', b.favD ? 'mag D' + b.favD : '', b.favT && b.favT !== 20 ? 'punktet auf T' + b.favT : '', b.nerve ? NERVE_LV[b.nerve] : '', b.speed ? 'wirft ' + TEMPO_LV[b.speed] : ''].filter(Boolean);
+}
 const allBots = () => BOT_PRESETS.concat(S.bots);
 const botById = id => allBots().find(b => b.id === id) || BOT_PRESETS[3];
 const botLabel = b => `${b.name} (Ø ${Math.round(b.avg)})`;
-function makeBot(pl) { return new Bot({ avg: pl.avg, dbl: pl.dbl || 1, form: pl.form ?? .12 }); }
+function makeBot(pl) { return new Bot(botOpts(pl)); }
 const BOT_DELAY = { slow: 1100, normal: 650, fast: 260, instant: 0 };
 
 /* ===== X01-Spiellogik ===== */
@@ -3760,14 +3844,16 @@ async function maybeBot() {
   const p = m.cur.turn, bot = P.bots[p] || (P.bots[p] = makeBot(m.players[p]));
   if (m.cur.ld[p] === 0) bot.newLeg();
   renderX01();
-  const delay = BOT_DELAY[S.set.botSpeed] ?? 650;
+  const delay = botDelay(m.players[p]);
   await sleep(delay * .8);
   let res = 'dart';
   while (res === 'dart') {
     if (token !== P.token || App.play !== P) return;
     const rem = X.live(m, p), dl = 3 - m.cur.vd.length;
-    const aim = aimX01(rem, dl, m.cfg.outMode, !m.cur.innNow);
-    const h = bot.throwAt(aim);
+    const aim = bot.aim(rem, dl, m.cfg.outMode, !m.cur.innNow);
+    /* Druck: ein Gegner steht selbst auf einem Finish */
+    const press = bot.nerve && m.players.some((q, i) => i !== p && bestRoute(m.cur.rem[i], 3, m.cfg.outMode));
+    const h = bot.throwAt(aim, press);
     res = X.dart(m, h.k, h);
     SFX.dart();
     renderX01();
@@ -3922,20 +4008,24 @@ function finishX01() {
   S.cur = null; saveCurrent();
   render();
 }
+/* die Zählwerte eines Spielers ohne Einzelwürfe, klein genug für die Spielhistorie */
+const statCore = s => Object.fromEntries(['pts', 'darts', 'f9p', 'f9d', 'c180', 'c140', 'c100', 'c60', 'coA', 'coH', 'hiCo', 'hiSc', 'best', 'lw', 'll'].map(k => [k, s[k]]));
 function x01Record(m, me = m.players.findIndex(p => p.kind === 'me')) {
   if (me < 0) return null;
   const st = X.stats(m, me);
   if (!st.darts) return null;
-  const opp = m.players.filter((_, i) => i !== me).map(p => ({ k: p.kind === 'me' ? 'pro' : p.kind, n: p.name, a: p.avg || null }));
+  const order = [me, ...m.players.map((_, i) => i).filter(i => i !== me)], won = m.cfg.format === 'sets' ? m.setsW : m.legsTot;
+  const opp = order.slice(1).map(i => { const p = m.players[i]; return { k: p.kind === 'me' ? 'pro' : p.kind, n: p.name, a: p.avg || null, sc: won[i], st: statCore(X.stats(m, i)) }; });
   const res = m.n === 1 || m.mode === 'checkout' || m.mode === 'ladder' ? null : m.winner === me ? 'W' : m.winner === -2 ? 'D' : 'L';
   const c = m.cfg;
   const rec = {
     id: m.id, t: Date.now(), t0: m.t0, type: m.mode, res, opp,
     cfg: { start: c.start, in: c.inMode, out: c.outMode, fmt: formatTxt(c), input: c.input },
     st: { pts: st.pts, darts: st.darts, avg: +st.avg.toFixed(2), f9p: st.f9p, f9d: st.f9d, c180: st.c180, c140: st.c140, c100: st.c100, c60: st.c60, coA: st.coA, coH: st.coH, hiCo: st.hiCo, hiSc: st.hiSc, best: st.best, lw: st.lw, ll: st.ll, sw: m.setsW[me], sl: m.n > 1 ? Math.max(...m.setsW.filter((_, i) => i !== me)) : 0, vs: st.vs },
-    legs: m.legs.filter(l => l.w != null).map(l => ({ w: l.w === me ? 1 : l.w < 0 ? -1 : 0, d: sum(l.v.filter(v => v.p === me).map(v => v.n)), co: l.w === me ? l.co : 0, s: l.starts[me] })),
+    legs: m.legs.filter(l => l.w != null).map(l => ({ w: l.w === me ? 1 : l.w < 0 ? -1 : 0, d: sum(l.v.filter(v => v.p === me).map(v => v.n)), co: l.w === me ? l.co : 0, s: l.starts[me], ...(m.n > 1 && l.w >= 0 ? { wi: order.indexOf(l.w), wd: sum(l.v.filter(v => v.p === l.w).map(v => v.n)), wc: l.co, set: m.cfg.format === 'sets' ? l.set + 1 : 0 } : {}) })),
     dur: Math.round(((m.t1 || Date.now()) - m.t0) / 1000)
   };
+  if (m.n > 1) rec.sc = won[me];
   if (Object.keys(st.hm).length) rec.hm = st.hm;
   if (Object.keys(st.dbl).length) rec.dbl = st.dbl;
   if (m.mode === 'checkout' || m.mode === 'ladder') rec.tr = { n: m.train.length, ok: sum(m.train.map(t => t.ok)), list: m.train, max: m.ladderMax, range: c.range, maxDarts: c.maxDarts };
@@ -4019,7 +4109,7 @@ function botPanel(m) {
   if (m.pending) return `<div class="botp"><p class="muted">Leg beendet</p></div>`;
   if (Net.play()) return Net.panel(m);
   const pl = m.players[m.cur.turn];
-  return `<div class="botp"><div class="botava">${icon('bot')}</div><div><b>${esc(pl.name)}</b> wirft …<div class="muted">Ø-Ziel ${Math.round(pl.avg)} · Undo stoppt den Bot</div></div></div>`;
+  return `<div class="botp"><div class="botava">${icon('bot')}</div><div><b>${esc(pl.name)}</b> wirft …<div class="muted">Ø-Ziel ${Math.round(pl.avg)}${pl.dq ? ` · Doppel ${Math.round(pl.dq)} %` : ''} · Undo stoppt den Bot</div></div></div>`;
 }
 function visitLog(m) {
   const leg = X.leg(m), n = m.n;
@@ -4034,13 +4124,47 @@ function visitLog(m) {
   for (let r = maxR - 1; r >= Math.max(0, maxR - 8); r--) rows.push(`<tr><td class="muted">${(r + 1) * 3}</td>${m.players.map((_, i) => { const v = per[i][r]; return `<td>${v ? `<b class="${v.b ? 'bust' : v.s >= 100 ? 'ton' : ''}">${v.b ? 'B' : v.s}</b><small>${v.r - v.s * (v.b ? 0 : 1)}</small>` : ''}</td>`; }).join('')}</tr>`);
   return `<div class="vlog"><table><thead><tr><th></th>${m.players.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${n + 1}" class="muted">Noch keine Aufnahme in diesem Leg</td></tr>`}</tbody></table></div>`;
 }
-function liveStatsHTML(m) {
-  const sts = m.players.map((_, i) => X.stats(m, i));
-  const rows = [
-    ['3-Dart-Average', s => fmt(s.avg, 2)], ['First 9', s => fmt(s.f9, 2)], ['180', s => s.c180], ['140+', s => s.c140], ['100+', s => s.c100], ['60+', s => s.c60],
-    ['Doppelquote', s => s.coA ? `${fmt(s.coPct, 1)} % (${s.coH}/${s.coA})` : '–'], ['Höchstes Finish', s => s.hiCo || '–'], ['Bestes Leg', s => s.best ? s.best + ' Darts' : '–'], ['Höchste Aufnahme', s => s.hiSc || '–'], ['Darts', s => s.darts]
-  ];
-  return `<div class="scroll"><table class="stbl"><thead><tr><th></th>${m.players.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${rows.map(([l, f]) => `<tr><td>${l}</td>${sts.map(s => `<td>${f(s)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+/* Eine Statistikansicht für Live-Overlay, Auswertung und Historie.
+   Oben das Wichtigste, alles Weitere unter „Mehr Werte“. names/sts/sc gehören paarweise zusammen. */
+const SB_MAIN = [
+  ['Average', s => s.darts ? s.pts / s.darts * 3 : null, v => fmt(v, 1)],
+  ['180', s => s.c180 || 0], ['140+', s => s.c140 || 0], ['100+', s => s.c100 || 0],
+  ['Doppelquote', s => s.coA ? s.coH / s.coA * 100 : null, v => fmt(v, 0) + ' %', s => s.coA ? `${s.coH} von ${s.coA}` : ''],
+  ['Höchstes Finish', s => s.hiCo || null]
+];
+const SB_MORE = [
+  ['First 9', s => s.f9d ? s.f9p / s.f9d * 3 : null, v => fmt(v, 1)], ['60+', s => s.c60 || 0], ['Höchste Aufnahme', s => s.hiSc || null],
+  ['Bestes Leg', s => s.best || null, v => v + ' Darts', null, true], ['Darts', s => s.darts || 0, null, null, null]
+];
+function statBoard(names, sts, { sc = null, unit = '', note = '' } = {}) {
+  const val = (r, s) => { const v = r[1](s); return v == null ? '–' : esc(String(r[2] ? r[2](v) : v)); };
+  const sub = (r, s) => { const t = r[3] ? r[3](s) : ''; return t ? `<small>${esc(t)}</small>` : ''; };
+  const top = sc ? Math.max(...sc) : 0, uniq = sc && sc.filter(v => v === top).length === 1;
+  const cell = (n, i) => `<div class="${uniq && sc[i] === top ? 'ld' : ''}"><span>${esc(n)}</span>${sc ? `<b>${esc(sc[i])}</b>` : ''}</div>`;
+  const mid = `<i>${esc(unit)}${note ? `<br>${esc(note)}` : ''}</i>`;
+  let body, more;
+  if (sts.length === 1) {
+    const box = r => `<div><span>${r[0]}</span><b>${val(r, sts[0])}</b>${sub(r, sts[0])}</div>`;
+    body = `<div class="sb1">${SB_MAIN.map(box).join('')}</div>`; more = `<div class="sb1">${SB_MORE.map(box).join('')}</div>`;
+  } else if (sts.length === 2) {
+    const row = (r, k) => {
+      const [a, b] = sts.map(r[1]), cmp = r[4] !== null && (a != null || b != null) && a !== b;
+      const lead = !cmp ? -1 : a == null ? 1 : b == null ? 0 : (r[4] ? a < b : a > b) ? 0 : 1;
+      return `<div class="sbr ${k === 'top' ? 'top' : ''}"><b class="${lead === 0 ? 'ld' : ''}">${val(r, sts[0])}${sub(r, sts[0])}</b><span>${r[0]}</span><b class="${lead === 1 ? 'ld' : ''}">${val(r, sts[1])}${sub(r, sts[1])}</b></div>`;
+    };
+    body = SB_MAIN.map((r, i) => row(r, i ? '' : 'top')).join(''); more = SB_MORE.map(row).join('');
+  } else {
+    const tbl = (rows, hd) => `<div class="scroll"><table class="stbl">${hd ? `<thead><tr><th></th>${names.map(n => `<th>${esc(n)}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map(r => `<tr><td>${r[0]}</td>${sts.map(s => `<td>${val(r, s)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    body = tbl(SB_MAIN, true); more = tbl(SB_MORE, true);
+  }
+  const head = !sc && sts.length !== 2 ? '' : names.length === 2 ? `<div class="sbh">${cell(names[0], 0)}${mid}${cell(names[1], 1)}</div>` : `<div class="sbh many">${names.map(cell).join('')}</div>`;
+  return `<div class="sb">${head}${head && sts.length === 1 ? '<div class="mt"></div>' : ''}${body}<details class="sbm"><summary>Mehr Werte</summary>${more}</details></div>`;
+}
+const isTrainer = m => m.mode === 'checkout' || m.mode === 'ladder';
+function liveStatsHTML(m, head = true) {
+  const sets = m.cfg.format === 'sets', vs = m.n > 1 && !isTrainer(m);
+  return statBoard(m.players.map(p => p.name), m.players.map((_, i) => X.stats(m, i)),
+    vs && head ? { sc: sets ? m.setsW : m.legsTot, unit: sets ? 'Sets' : 'Legs', note: sets && !m.over ? `Legs ${m.legsW.join(':')}` : '' } : {});
 }
 function shake() { const el = $('#kpv'); if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } }
 
@@ -4049,20 +4173,19 @@ function renderX01Summary() {
   const P = App.play, m = P.m, host = $('#play');
   const sts = m.players.map((_, i) => X.stats(m, i));
   const me = m.players.findIndex(p => p.kind === 'me');
-  const trainer = m.mode === 'checkout' || m.mode === 'ladder';
+  const trainer = isTrainer(m);
   let title;
   if (trainer) { const ok = sum(m.train.map(t => t.ok)); title = m.mode === 'ladder' ? `Leiter: Bestwert ${m.ladderMax || '–'}` : `${ok} von ${m.train.length} Finishes gecheckt`; }
   else if (m.n === 1) title = `${m.legs.length} Legs gespielt · Ø ${fmt(sts[0].avg, 2)}`;
   else if (m.winner === -2) title = 'Unentschieden';
   else title = m.winner === me && soloHuman(m) ? 'Sieg! Match gewonnen' : `${esc(m.players[m.winner].name)} gewinnt`;
   const score = m.n > 1 && !trainer ? m.players.map((pl, i) => `<div class="fs"><span>${esc(pl.name)}</span><b>${m.cfg.format === 'sets' ? m.setsW[i] : m.legsTot[i]}</b></div>`).join('<i class="fsx">:</i>') : '';
-  const duel = m.n === 2 && !trainer ? duelBars(sts) : liveStatsHTML(m);
   const prev = S.games.filter(g => g.type === m.mode && g.id !== m.id && g.st);
   const pb = me >= 0 && prev.length && sts[me].avg > Math.max(...prev.map(g => g.st.avg || 0)) ? '<span class="badge">Persönlicher Rekord-Average</span>' : '';
   host.innerHTML = `<header class="ptop"><button class="iconbtn" data-act="home" aria-label="Zur Startseite">${icon('x')}</button><div class="pinfo"><b>Auswertung</b><span>${esc(formatTxt(m.cfg))}</span></div></header>
   <div class="sumwrap">
     <section class="sumhead ${m.winner === me && m.n > 1 ? 'won' : ''}"><div>${icon(trainer || m.n === 1 || (m.winner >= 0 && m.players[m.winner].kind !== 'bot') ? 'trophy' : 'target', 'big')}</div><div><h1>${title}</h1>${pb}<div class="finalscore">${score}</div></div></section>
-    <section class="card"><h3>${m.n === 2 && !trainer ? 'Statistik-Vergleich' : 'Statistik'}</h3>${duel}</section>
+    <section class="card"><h3>Statistik</h3>${liveStatsHTML(m, false)}</section>
     <section class="card"><h3>Aufnahmen im Verlauf</h3><p class="muted">Punkte je Aufnahme über das ganze Match</p><div id="sumchart" class="chartbox"></div>${m.n > 1 ? `<div class="legend">${m.players.map((pl, i) => `<span><i class="ln" style="background:${['var(--s1)', 'var(--s2)', 'var(--s3)', '#9887ef'][i]}"></i>${esc(pl.name)}</span>`).join('')}</div>` : ''}</section>
     ${trainer ? `<section class="card"><h3>Runden</h3><div class="trlist">${m.train.map(t => `<span class="${t.ok ? 'ok' : 'no'}">${t.s}<small>${t.ok ? t.d + ' D' : '✕'}</small></span>`).join('')}</div></section>` : ''}
     <div class="row gap wrap center">${P.net ? netAgainBtn(P) : `<button class="btn primary" data-act="rematch">${icon('play')} Revanche / Nochmal</button>`}<button class="btn" data-act="go" data-v="statistik">${icon('chart')} Statistik</button><button class="btn ghost" data-act="home">Zur Startseite</button></div>
@@ -4073,14 +4196,6 @@ function renderX01Summary() {
     xFmt: v => 'Aufnahme ' + Math.round(v), yMin: 0, yFmt: v => fmt(v, 0), h: 220
   });
 }
-function duelBars(sts) {
-  const rows = [['Average', s => s.avg, 2], ['First 9', s => s.f9, 2], ['180', s => s.c180, 0], ['140+', s => s.c140, 0], ['100+', s => s.c100, 0], ['Doppelquote %', s => s.coPct, 1], ['Höchstes Finish', s => s.hiCo, 0], ['Höchste Aufnahme', s => s.hiSc, 0]];
-  return `<div class="duel">${rows.map(([l, f, d]) => {
-    const a = f(sts[0]) || 0, b = f(sts[1]) || 0, mx = Math.max(a, b) || 1;
-    return `<div class="drow"><b class="dv ${a > b ? 'lead' : ''}">${fmt(f(sts[0]), d)}</b><div class="dbar l"><i style="width:${a / mx * 100}%"></i></div><span>${l}</span><div class="dbar r"><i style="width:${b / mx * 100}%"></i></div><b class="dv ${b > a ? 'lead' : ''}">${fmt(f(sts[1]), d)}</b></div>`;
-  }).join('')}</div>`;
-}
-
 /* ===== Trainingsspiele ===== */
 const ROT_TOP = [20, 16, 8, 10, 12, 18];
 const HALVE = [15, 16, 'D', 17, 18, 'T', 19, 20, 'B'];
@@ -4219,7 +4334,7 @@ function startTG(type, cfg) {
   Cam.reset();
   const def = TG[type];
   const players = [{ kind: 'me', name: S.set.name, pid: S.set.active }];
-  if (cfg.opp && cfg.opp !== 'none') { const b = botById(cfg.opp); players.push({ kind: 'bot', name: b.name, avg: b.avg, dbl: b.dbl, form: b.form }); }
+  if (cfg.opp && cfg.opp !== 'none') { const b = botById(cfg.opp); players.push(botPlayer(b)); }
   const g = { id: newId(), type, cfg, t0: Date.now(), players: players.map(p => Object.assign(p, { s: def.init(cfg), hm: {} })), turn: 0, vd: [], over: false, winner: null, log: [] };
   App.play = { kind: 'tg', g, undo: [], token: 0, busy: false, bots: {} };
   persistPlay(); render(); maybeBotTG();
@@ -4280,7 +4395,7 @@ async function maybeBotTG() {
   P.busy = true; const token = ++P.token, p = g.turn, def = tgDef(g);
   const bot = P.bots[p] || (P.bots[p] = makeBot(g.players[p]));
   bot.newLeg();
-  const delay = BOT_DELAY[S.set.botSpeed] ?? 650;
+  const delay = botDelay(g.players[p]);
   renderTG(); await sleep(delay * .8);
   const kind = def.input(g.players[p].s, g.cfg);
   const aimOf = () => { const s = g.players[p].s; if (def.aim) return def.aim(s, g.cfg); const t = def.target(s, g.cfg); return t.any ? t.any + '20' : t.n === 25 ? 'D25' : tKey(t); };
@@ -4625,7 +4740,7 @@ function viewStart() {
     ['180er', String(all.c180), '', `${all.c140} × 140+ · ${all.c100} × 100+`],
     ['Matches', String(all.n), '', all.win != null ? `Siegquote ${fmt(all.win, 0)} %` : 'Solo-Legs']
   ];
-  const recent = S.games.slice(-6).reverse().map(g => `<li data-act="gdetail" data-v="${g.id}" tabindex="0"><span class="gico">${icon(g.type === 'x01' ? 'target' : g.type === 'endgame' ? 'bot' : 'dumbbell')}</span><span class="gname"><b>${esc(GAME_NAMES()[g.type] || g.type)}</b><small>${fmtDT(g.t)}${g.opp && g.opp.length ? ' · ' + esc(g.opp.map(o => o.n).join(', ')) : ''}</small></span><span class="gval">${esc(trFmt(g))}</span>${g.res ? `<span class="res ${g.res}">${{ W: 'S', L: 'N', D: 'U' }[g.res]}</span>` : '<span class="res"></span>'}</li>`).join('');
+  const recent = S.games.slice(-5).reverse().map(g => histItem(g)).join('');
   const demo = S.games.some(g => g.demo) ? `<div class="demo-note">Beispieldaten sind aktiv. <button class="linkbtn" data-act="demodel">Beispieldaten entfernen</button></div>` : '';
   return `${cont}${demo}<section class="hero">
     <div class="herot"><p class="kick">Hallo ${esc(S.set.name)}</p>
@@ -4636,7 +4751,7 @@ function viewStart() {
   <section class="tiles">${tiles.map(t => `<div class="tile"><span class="tl">${t[0]}</span><b class="tv">${t[1]}</b>${t[2]}<span class="ts">${t[3]}</span></div>`).join('')}</section>
   <section class="grid2">
     <div class="card"><h3>Coach-Hinweise</h3><ul class="tips">${insights().map(([k, t]) => `<li class="${k}">${icon(k === 'bot' ? 'bot' : k === 'dbl' ? 'target' : k === 'up' ? 'flame' : 'info')}<span>${t}</span></li>`).join('')}</ul></div>
-    <div class="card"><div class="row between"><h3>Zuletzt gespielt</h3><button class="linkbtn" data-act="go" data-v="statistik">Alle Spiele</button></div><ul class="glist">${recent}</ul></div>
+    <div class="card"><div class="row between"><h3>Zuletzt gespielt</h3><button class="linkbtn" data-act="histall">Alle Spiele</button></div><ul class="hlist">${recent}</ul></div>
   </section>
   <section class="card"><h3>Trainingskalender</h3><p class="muted small">geworfene Darts pro Tag</p>${calendarHTML()}</section>${djTeaser()}`;
 }
@@ -4646,13 +4761,13 @@ function viewX01() {
   const c = S.set.x01;
   const chips = (key, opts, cur) => `<div class="chips">${opts.map(([v, l]) => `<button class="chip ${String(cur) === String(v) ? 'on' : ''}" data-act="xset" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const step = (key, v, min, max, l) => `<div class="stepper"><span>${l}</span><button data-act="xstep" data-k="${key}" data-v="-1" aria-label="weniger">−</button><b>${v}</b><button data-act="xstep" data-k="${key}" data-v="1" aria-label="mehr">+</button></div>`;
-  const botOpts = sel => allBots().map(b => `<option value="${b.id}" ${b.id === sel ? 'selected' : ''}>${esc(botLabel(b))}</option>`).join('');
+  const botSel = sel => allBots().map(b => `<option value="${b.id}" ${b.id === sel ? 'selected' : ''}>${esc(botLabel(b))}</option>`).join('');
   c.opps = c.opps.filter(o => o.kind !== 'pro' || (o.pid !== S.set.active && S.profiles.some(p => p.id === o.pid)));
   const others = S.profiles.filter(p => p.id !== S.set.active);
   const humanOpts = (o, i) => `<select id="opp-${i}" data-ch="opppro" data-i="${i}" aria-label="Mitspieler">${others.map(p => `<option value="${p.id}" ${o.kind === 'pro' && o.pid === p.id ? 'selected' : ''}>${esc(p.name)} (Profil)</option>`).join('')}<option value="guest" ${o.kind === 'guest' ? 'selected' : ''}>Gast – ohne Statistik</option></select>`;
   const players = [`<div class="prow me">${avatar(prof(), 'sm')}<b>${esc(S.set.name)}</b><button class="linkbtn muted" data-act="profiles">wechseln</button>${c.handicap ? `<input type="number" class="hc" id="hc-me" data-ch="hcme" value="${c.meStart || c.start}" min="2" max="9999" aria-label="Startpunkte ${esc(S.set.name)}">` : ''}</div>`]
     .concat(c.opps.map((o, i) => `<div class="prow ${o.kind === 'guest' && others.length ? 'guest' : ''}">${o.kind === 'pro' ? avatar(prof(o.pid), 'sm') : icon(o.kind === 'bot' ? 'bot' : 'user')}
-      ${o.kind === 'bot' ? `<select id="opp-${i}" data-ch="oppbot" data-i="${i}" aria-label="Bot-Gegner">${botOpts(o.bot)}</select>` : (others.length ? humanOpts(o, i) : '') + (o.kind === 'guest' ? `<input id="oppn-${i}" type="text" data-ch="oppname" data-i="${i}" value="${esc(o.name || '')}" placeholder="Name Gast" maxlength="20" aria-label="Name Gastspieler">` : '')}
+      ${o.kind === 'bot' ? `<select id="opp-${i}" data-ch="oppbot" data-i="${i}" aria-label="Bot-Gegner">${botSel(o.bot)}</select><button class="iconbtn sm" data-act="oppbotedit" data-i="${i}" aria-label="Bot anpassen" title="Bot anpassen">${icon('edit')}</button>` : (others.length ? humanOpts(o, i) : '') + (o.kind === 'guest' ? `<input id="oppn-${i}" type="text" data-ch="oppname" data-i="${i}" value="${esc(o.name || '')}" placeholder="Name Gast" maxlength="20" aria-label="Name Gastspieler">` : '')}
       ${c.handicap ? `<input type="number" class="hc" id="hc-${i}" data-ch="hcopp" data-i="${i}" value="${o.start || c.start}" min="2" max="9999" aria-label="Startpunkte">` : ''}
       <button class="iconbtn sm" data-act="oppdel" data-i="${i}" aria-label="Spieler entfernen">${icon('trash')}</button></div>`)).join('');
   const n = 1 + c.opps.length;
@@ -4681,7 +4796,7 @@ function viewX01() {
 function buildX01Cfg() {
   const c = S.set.x01;
   const players = [{ kind: 'me', name: S.set.name, pid: S.set.active, start: c.handicap ? +(c.meStart || c.start) : null }].concat(c.opps.map((o, i) => {
-    if (o.kind === 'bot') { const b = botById(o.bot); return { kind: 'bot', name: b.name, avg: b.avg, dbl: b.dbl, form: b.form, start: c.handicap ? +(o.start || c.start) : null }; }
+    if (o.kind === 'bot') { const b = botById(o.bot); return Object.assign(botPlayer(b), { start: c.handicap ? +(o.start || c.start) : null }); }
     if (o.kind === 'pro' && S.profiles.some(p => p.id === o.pid) && o.pid !== S.set.active) return { kind: 'pro', name: prof(o.pid).name, pid: o.pid, start: c.handicap ? +(o.start || c.start) : null };
     return { kind: 'guest', name: (o.name || '').trim() || 'Gast ' + (i + 1), start: c.handicap ? +(o.start || c.start) : null };
   }));
@@ -4750,16 +4865,19 @@ function launchTraining(type, o) {
   const rg = String(o.range || '').split('-').map(Number);
   if (type === 'checkout') return startX01(Object.assign(base, { mode: 'checkout', rounds: o.rounds, maxDarts: o.maxDarts, range: rg, players: [me] }));
   if (type === 'ladder') return startX01(Object.assign(base, { mode: 'ladder', rounds: o.rounds, maxDarts: o.maxDarts, ladderStart: o.ladderStart, ladderFail: o.ladderFail, players: [me] }));
-  if (type === 'endgame') { const b = botById(o.opp); return startX01(Object.assign(base, { mode: 'endgame', legs: o.legs, range: rg, starter: 'random', players: [me, { kind: 'bot', name: b.name, avg: b.avg, dbl: b.dbl, form: b.form }] })); }
+  if (type === 'endgame') { const b = botById(o.opp); return startX01(Object.assign(base, { mode: 'endgame', legs: o.legs, range: rg, starter: 'random', players: [me, botPlayer(b)] })); }
 }
 
 /* ===== Dartbot-Seite ===== */
 const botCache = new Map();
 function botStatsCached(p) {
-  const key = [Math.round(p.avg * 2) / 2, p.dbl || 1, p.form ?? .12].join('|');
-  if (!botCache.has(key)) botCache.set(key, botProfileStats({ avg: p.avg, dbl: p.dbl || 1, form: p.form ?? .12 }, 220, 11));
+  const o = botOpts(p), key = JSON.stringify(Object.assign({}, o, { speed: 0, nerve: 0 }));
+  if (!botCache.has(key)) botCache.set(key, botProfileStats(o, 220, 11));
   return botCache.get(key);
 }
+const botFacts = st => `<div class="facts">${[['Average (simuliert)', fmt(st.avg, 1)], ['Doppelquote', fmt(st.co, 1) + ' %'], ['Darts pro Leg', fmt(st.dpl, 1)], ['180 pro 10 Legs', fmt(st.c180 * 10, 1)], ['140+ pro Leg', fmt(st.c140, 2)], ['100+ pro Leg', fmt(st.c100, 2)]].map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>`;
+/* Hinweis, wenn Average und Doppelquote zusammen nicht erreichbar sind */
+const botGap = (p, st) => Math.abs(st.avg - p.avg) > Math.max(3, p.avg * .06) ? `<p class="bgap">Ø ${Math.round(p.avg)} passt nicht zu dieser Doppelquote. Der Bot landet im Spiel bei etwa Ø ${Math.round(st.avg)}.</p>` : '';
 function scatterDarts(avg, n = 36) {
   const b = new Bot({ avg }, mulberry(Math.round(avg * 10)));
   return Array.from({ length: n }, () => { const h = b.throwAt('T20'); return { x: h.x, y: h.y, c: '#f4f4f4' }; });
@@ -4770,90 +4888,162 @@ function viewBot() {
   const list = allBots().map(b => {
     const s = botStatsCached(b);
     const custom = !BOT_PRESETS.includes(b);
-    const tags = [b.dbl && b.dbl !== 1 ? 'Doppel ' + DBL_LV[b.dbl] : '', b.form != null && b.form !== .12 ? FORM_LV[b.form] : ''].filter(Boolean);
+    const tags = botTags(b);
     return `<div class="brow"><div class="bav">${icon('bot')}</div><div class="bn"><b>${esc(b.name)}</b><small>Ø ${Math.round(b.avg)} · Checkout ≈ ${fmt(s.co, 0)} % · ≈ ${fmt(s.dpl, 0)} Darts/Leg${tags.length ? ' · ' + tags.join(', ') : ''}${custom ? ' · eigener Bot' : ''}</small></div>
       <div class="bbar"><i style="width:${clamp(b.avg / 115 * 100, 4, 100)}%"></i></div>
-      <div class="row gap"><button class="btn sm" data-act="botplay" data-v="${b.id}">${icon('play')} 501</button>${custom ? `<button class="iconbtn sm" data-act="botedit" data-v="${b.id}" aria-label="Bot bearbeiten">${icon('edit')}</button><button class="iconbtn sm" data-act="botdel" data-v="${b.id}" aria-label="Bot löschen">${icon('trash')}</button>` : ''}</div></div>`;
+      <div class="row gap"><button class="btn sm" data-act="botplay" data-v="${b.id}">${icon('play')} 501</button>${custom ? `<button class="iconbtn sm" data-act="botedit" data-v="${b.id}" aria-label="Bot bearbeiten">${icon('edit')}</button><button class="iconbtn sm" data-act="botdel" data-v="${b.id}" aria-label="Bot löschen">${icon('trash')}</button>` : `<button class="iconbtn sm" data-act="botcopy" data-v="${b.id}" aria-label="${esc(b.name)} als eigenen Bot anpassen" title="Als eigenen Bot anpassen">${icon('edit')}</button>`}</div></div>`;
   }).join('');
   return `<section class="phead"><h1>Dartbot</h1><p class="lead">Der Bot wirft wie ein echter Spieler: Jeder Dart landet mit einer Streuung um den Zielpunkt, die genau zu seinem Average passt. Daraus ergeben sich realistische Doppelquoten, 180er und Fehlwürfe – auch Busts.</p></section>
   <section class="botlab">
     <div class="blboard">${boardSVG({ darts: scatterDarts(lab.avg), label: 'Streubild: 36 Darts auf die Triple 20' })}<span class="cap">36 Darts auf die Triple 20 bei Ø ${Math.round(lab.avg)}</span></div>
     <div class="blctl"><h2>Stärke ausprobieren</h2>
       <label class="fld"><span>3-Dart-Average <b id="blv">${Math.round(lab.avg)}</b></span><input type="range" id="bl-avg" min="20" max="115" step="1" value="${lab.avg}" data-ch="botlab"></label>
-      <div class="facts">${[['Average (simuliert)', fmt(st.avg, 1)], ['Doppelquote', fmt(st.co, 1) + ' %'], ['Darts pro Leg', fmt(st.dpl, 1)], ['180 pro 10 Legs', fmt(st.c180 * 10, 1)], ['140+ pro Leg', fmt(st.c140, 2)], ['100+ pro Leg', fmt(st.c100, 2)]].map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
-      <div class="row gap wrap"><button class="btn primary" data-act="botlabplay">${icon('play')} 501 gegen diesen Bot</button><button class="btn" data-act="botnew">${icon('plus')} Als eigenen Bot speichern</button></div>
+      <label class="tog"><input type="checkbox" data-ch="botlabdq" id="bl-dqon" ${lab.dq ? 'checked' : ''}><span>Doppelquote selbst festlegen</span></label>
+      ${lab.dq ? `<label class="fld"><span>Doppelquote <b id="bldv">${lab.dq} %</b></span><input type="range" id="bl-dq" min="5" max="90" step="1" value="${lab.dq}" data-ch="botlabdqv"></label>` : ''}
+      ${botFacts(st)}${botGap(lab, st)}
+      <div class="row gap wrap"><button class="btn primary" data-act="botlabplay">${icon('play')} 501 gegen diesen Bot</button><button class="btn" data-act="botlabsave">${icon('plus')} Als eigenen Bot speichern</button></div>
       <p class="muted small">Werte aus 220 simulierten 501-Legs mit Double Out. Echte Matches schwanken – genau wie bei Menschen.</p></div>
   </section>
   <section class="card"><div class="row between"><h3>Bot-Profile</h3><button class="btn sm" data-act="botnew">${icon('plus')} Neuer Bot</button></div><div class="blist">${list}</div></section>`;
 }
-async function botForm(b) {
+async function botForm(b, from) {
   const isNew = !b;
-  b = b || { id: 'u' + Date.now().toString(36), name: '', avg: Math.round((App.botLab || {}).avg || 60), dbl: 1, form: .12 };
-  const html = `<div class="form"><label class="fld"><span>Name</span><input id="bf-name" type="text" maxlength="24" value="${esc(b.name)}" placeholder="z. B. Vereinskollege"></label>
+  b = b || Object.assign({ id: 'u' + Date.now().toString(36), name: '' }, botOpts(from || { avg: 60 }));
+  const sel = (id, opts, cur) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const auto = Math.round(clamp(botStatsCached(Object.assign({}, b, { dq: 0 })).co, 5, 90)), form = Math.round((b.form ?? .12) * 100);
+  const html = `<div class="form bform"><label class="fld"><span>Name</span><input id="bf-name" type="text" maxlength="24" value="${esc(b.name)}" placeholder="z. B. Vereinskollege"></label>
     <label class="fld"><span>3-Dart-Average <b id="bf-av">${Math.round(b.avg)}</b></span><input id="bf-avg" type="range" min="20" max="115" value="${Math.round(b.avg)}"></label>
-    <label class="fld"><span>Doppelstärke</span><select id="bf-dbl">${Object.entries(DBL_LV).map(([v, l]) => `<option value="${v}" ${+v === (b.dbl || 1) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    <label class="fld"><span>Konstanz</span><select id="bf-form">${Object.entries(FORM_LV).map(([v, l]) => `<option value="${v}" ${+v === (b.form ?? .12) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    <p class="muted small">Doppelstärke verschiebt die Checkout-Quote bei gleichem Scoring. „Launisch“ heißt: große Formschwankungen von Leg zu Leg.</p></div>`;
+    <label class="fld"><span>Doppelquote</span>${sel('bf-dbl', [['1', 'automatisch, passend zum Average'], ['0.82', 'automatisch, stärker'], ['1.22', 'automatisch, schwächer'], ['own', 'selbst festlegen']], b.dq ? 'own' : b.dbl || 1)}</label>
+    <label class="fld" id="bf-dqw" ${b.dq ? '' : 'hidden'}><span>Trefferquote aufs Doppel <b id="bf-dqv">${Math.round(b.dq || auto)} %</b></span><input id="bf-dq" type="range" min="5" max="90" value="${Math.round(b.dq || auto)}"></label>
+    <label class="fld"><span>Formschwankung <b id="bf-fv">${formTxt(form / 100)}</b></span><input id="bf-form" type="range" min="0" max="35" value="${form}"></label>
+    <div class="two"><label class="fld"><span>Lieblingsdoppel</span>${sel('bf-favd', [[0, 'automatisch']].concat([20, 16, 18, 12, 10, 8, 14, 6, 4, 19, 17, 15].map(n => [n, 'D' + n])), b.favD || 0)}</label>
+    <label class="fld"><span>Punktet auf</span>${sel('bf-favt', [[20, 'Triple 20'], [19, 'Triple 19'], [18, 'Triple 18']], b.favT || 20)}</label>
+    <label class="fld"><span>Unter Druck</span>${sel('bf-nerve', [[0, 'normal'], [1, 'nervenstark'], [-1, 'nervös']], b.nerve || 0)}</label>
+    <label class="fld"><span>Wurftempo</span>${sel('bf-speed', Object.entries(TEMPO_LV), b.speed || '')}</label></div>
+    <p class="muted small">„Unter Druck“ wirkt aufs Doppel, sobald ein Gegner selbst auf einem Finish steht.</p>
+    <div class="lbl">So spielt dieser Bot</div><div id="bf-prev" aria-live="polite"></div></div>`;
   const r = await modal({
-    title: isNew ? 'Neuer Bot' : 'Bot bearbeiten', html, buttons: [{ l: 'Abbrechen', v: null }, { l: 'Speichern', v: 'ok', cls: 'primary' }],
+    title: isNew ? 'Neuer Bot' : 'Bot bearbeiten', html, wide: true, buttons: [{ l: 'Abbrechen', v: null }, { l: 'Speichern', v: 'ok', cls: 'primary' }],
     onMount(el) {
-      el.querySelector('#bf-avg').addEventListener('input', e => { el.querySelector('#bf-av').textContent = e.target.value; });
-      el.mval = v => v === 'ok' ? { name: el.querySelector('#bf-name').value.trim(), avg: +el.querySelector('#bf-avg').value, dbl: +el.querySelector('#bf-dbl').value, form: +el.querySelector('#bf-form').value } : null;
+      const q = id => el.querySelector('#bf-' + id); let tm;
+      const read = () => { const own = q('dbl').value === 'own'; return botOpts({ avg: +q('avg').value, dbl: own ? 1 : +q('dbl').value, dq: own ? +q('dq').value : 0, form: +q('form').value / 100, favD: +q('favd').value, favT: +q('favt').value, nerve: +q('nerve').value, speed: q('speed').value }); };
+      const prev = () => { if (!el.isConnected) return; const o = read(), st = botStatsCached(o); q('prev').innerHTML = botFacts(st) + botGap(o, st); };
+      const upd = () => {
+        q('av').textContent = q('avg').value; q('dqv').textContent = q('dq').value + ' %'; q('fv').textContent = formTxt(+q('form').value / 100);
+        q('dqw').hidden = q('dbl').value !== 'own'; clearTimeout(tm); tm = setTimeout(prev, 180);
+      };
+      el.addEventListener('input', e => { if (e.target.id !== 'bf-name') upd(); });
+      q('prev').innerHTML = botFacts(botStatsCached(b)) + botGap(b, botStatsCached(b));
+      el.mval = v => v === 'ok' ? Object.assign({ name: q('name').value.trim() }, read()) : null;
     }
   });
-  if (!r) return;
+  if (!r) return null;
+  ['dq', 'favD', 'favT', 'nerve', 'speed'].forEach(k => delete b[k]);
   Object.assign(b, r, { name: r.name || `Bot Ø ${r.avg}` });
   if (isNew) S.bots.push(b);
   saveSettings(); render(); toast('Bot gespeichert', 'ok');
+  return b;
+}
+
+/* ===== Spielhistorie ===== */
+/* Spielstand aus meiner Sicht: [ich, Gegner …]. Ältere Spiele haben nur Legs/Sets gegen einen Gegner gespeichert. */
+function gameScore(g) {
+  const o = g.opp || [];
+  if (!o.length) return null;
+  if (g.sc != null && o.every(x => x.sc != null)) return [g.sc, ...o.map(x => x.sc)];
+  if (o.length > 1) return null;
+  if (g.st) return isSets(g) ? [g.st.sw || 0, g.st.sl || 0] : [g.st.lw || 0, g.st.ll || 0];
+  return g.tr && g.botScore != null ? [trScoreFmt(g.type, g.tr.score), trScoreFmt(g.type, g.botScore)] : null;
+}
+const isSets = g => /Sets/.test(g.cfg && g.cfg.fmt || '');
+const vsGame = g => !!(g.opp && g.opp.length);
+function histItem(g, day = true) {
+  const sc = gameScore(g), vs = vsGame(g), s = g.st, name = GAME_NAMES()[g.type] || g.type, when = new Date(g.t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const x01 = g.type === 'x01';
+  const title = vs ? (x01 ? '' : name + ' ') + 'gegen ' + g.opp.map(o => o.n).join(', ') : x01 ? g.cfg.start + ' solo' : name;
+  const info = [day ? fmtDT(g.t) : when, x01 ? [vs ? g.cfg.start : '', g.cfg.fmt].filter(Boolean).join(' · ') : '', g.demo ? 'Beispiel' : ''].filter(Boolean).join(' · ');
+  const t = g.tr || {}, v = (l, x) => `<span>${l} <b>${esc(x)}</b></span>`;
+  const vals = s ? [v('Ø', fmt(s.avg, 1)), v('180er', s.c180 || 0), v('140+', s.c140 || 0), v('100+', s.c100 || 0), s.coA ? v('Doppel', fmt(s.coH / s.coA * 100, 0) + ' %') : '']
+    : [t.c180 != null ? v('180er', t.c180) + v('140+', t.c140) + v('100+', t.c100) : '', t.att ? v('Treffer', `${t.hits}/${t.att}`) : ''];
+  const right = sc ? esc(sc.join(':')) : esc(trFmt(g));
+  const unit = sc ? (s ? (isSets(g) ? 'Sets' : 'Legs') : '') : x01 && !vs ? 'Average' : '';
+  const mark = g.res ? `<span class="res ${g.res}" aria-label="${{ W: 'Sieg', L: 'Niederlage', D: 'Remis' }[g.res]}">${{ W: 'S', L: 'N', D: 'U' }[g.res]}</span>` : `<span class="res">${icon(x01 ? 'target' : 'dumbbell')}</span>`;
+  return `<li class="hi" data-act="gdetail" data-v="${esc(g.id)}" tabindex="0">${mark}<span class="hi-n"><b>${esc(title[0].toUpperCase() + title.slice(1))}</b><small>${esc(info)}</small></span><span class="hi-sc">${right}${unit ? `<small>${unit}</small>` : ''}</span>${vals.join('') ? `<span class="hi-st">${vals.join('')}</span>` : ''}</li>`;
+}
+function dayLabel(t) {
+  const n = Math.round((startOfDay(Date.now()) - startOfDay(t)) / DAY);
+  return n === 0 ? 'Heute' : n === 1 ? 'Gestern' : new Date(t).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+}
+function histHTML(games, f) {
+  const kind = f.hist || 'all';
+  const list = games.filter(g => (f.opp === 'all' || oppKind(g) === f.opp) && (!f.start || g.type === 'x01' && g.cfg.start === +f.start) && (kind === 'all' || (kind === 'x01') === (g.type === 'x01'))).slice().reverse();
+  const shown = list.slice(0, App.histN || 15), w = list.filter(g => g.res === 'W').length, l = list.filter(g => g.res === 'L').length;
+  let day = '';
+  const items = shown.map(g => { const d = dayLabel(g.t), h = d !== day ? `<li class="hday">${d}</li>` : ''; day = d; return h + histItem(g, false); }).join('');
+  return `<section class="card"><div class="row between wrap"><div class="tabs">${[['all', 'Alle'], ['x01', 'Matches'], ['tr', 'Training']].map(([v, t]) => `<button class="${kind === v ? 'on' : ''}" data-act="sf" data-k="hist" data-v="${v}">${t}</button>`).join('')}</div>
+    <span class="muted">${list.length} ${list.length === 1 ? 'Spiel' : 'Spiele'}${w + l ? ` · ${w} ${w === 1 ? 'Sieg' : 'Siege'}, ${l} ${l === 1 ? 'Niederlage' : 'Niederlagen'}` : ''}</span></div>
+    ${list.length ? `<ul class="hlist">${items}</ul>` : '<p class="muted mt">Keine Spiele mit diesen Filtern.</p>'}
+    ${list.length > shown.length ? `<div class="center mt"><button class="btn ghost" data-act="histmore">Weitere ${Math.min(15, list.length - shown.length)} anzeigen</button></div>` : ''}
+    <div class="row gap wrap mt"><button class="btn sm" data-act="exportcsv">${icon('download')} CSV</button><button class="btn sm" data-act="go" data-v="einstellungen">${icon('upload')} Sichern & Import</button></div></section>`;
+}
+function legListHTML(g) {
+  const names = [S.set.name].concat((g.opp || []).map(o => o.n)), run = names.map(() => 0), sets = isSets(g);
+  return `<div class="llist">${g.legs.map((l, i) => {
+    const wi = l.wi ?? (l.w === 1 ? 0 : l.w === 0 && names.length === 2 ? 1 : -1);
+    if (run[wi] != null) run[wi]++;
+    const d = l.wd || (l.w === 1 ? l.d : 0), co = l.wc || (l.w === 1 ? l.co : 0);
+    return `<div class="${wi === 0 ? 'me' : ''}"><span>${l.set ? `Set ${esc(l.set)} · ` : ''}Leg ${i + 1}</span><span><b>${esc(names[wi] || 'Gegner')}</b><small>${[d ? d + ' Darts' : '', co ? 'Finish ' + co : ''].filter(Boolean).map(esc).join(' · ')}</small></span><em>${sets || (names.length > 2 && l.wi == null) ? '' : run.join(':')}</em></div>`;
+  }).join('')}</div>`;
 }
 
 /* ===== Statistik-Seite ===== */
+const statFilter = () => ({ days: 90, opp: 'all', start: '', tab: 'avg', sec: 'over', hist: 'all' });
 function viewStats() {
-  const f = App.sf || (App.sf = { days: 90, opp: 'all', start: '', tab: 'avg' });
+  const f = App.sf || (App.sf = statFilter());
   const xs = x01List(f), a = aggX(xs), prev = aggX(x01List(f, 1));
   const games = S.games.filter(g => inPeriod(g, f.days));
-  const chip = (k, v, l) => `<button class="chip ${String(f[k]) === String(v) ? 'on' : ''}" data-act="sf" data-k="${k}" data-v="${v}">${l}</button>`;
   const dd = (cur, old, d = 1, inv) => cur != null && old != null && f.days ? `<span class="delta ${(cur - old >= 0) !== !!inv ? 'up' : 'down'}">${cur - old >= 0 ? '▲' : '▼'} ${fmt(Math.abs(cur - old), d)}</span>` : '';
+  const legs = a.lw + a.ll, per = n => !legs || !n ? '' : n >= legs ? `${fmt(n / legs, 1)} je Leg` : n * 1.5 > legs ? 'fast jedes Leg' : `alle ${Math.round(legs / n)} Legs`;
   const tiles = [
-    ['3-Dart-Average', fmt(a.avg, 2), dd(a.avg, prev.avg)], ['First 9', fmt(a.f9, 2), dd(a.f9, prev.f9)], ['Doppelquote', a.co != null ? fmt(a.co, 1) + ' %' : '–', dd(a.co, prev.co)],
-    ['180', a.c180, ''], ['140+', a.c140, ''], ['100+', a.c100, ''], ['Höchstes Finish', a.hiCo || '–', ''], ['Bestes 501-Leg', a.best ? a.best + ' D' : '–', ''],
-    ['Siegquote', a.win != null ? fmt(a.win, 0) + ' %' : '–', ''], ['Legs gewonnen', a.lw + a.ll ? `${a.lw}:${a.ll}` : '–', ''], ['Matches', a.n, ''], ['Darts geworfen', sum(games.map(dartsOf)).toLocaleString('de-DE'), '']
+    ['3-Dart-Average', fmt(a.avg, 1), dd(a.avg, prev.avg)], ['Doppelquote', a.co != null ? fmt(a.co, 0) + ' %' : '–', dd(a.co, prev.co, 0)],
+    ['First 9', fmt(a.f9, 1), dd(a.f9, prev.f9)], ['Siegquote', a.win != null ? fmt(a.win, 0) + ' %' : '–', a.win != null ? `${a.w} von ${a.w + a.l + a.d} Matches` : '']
   ];
+  const facts = [['Matches', a.n], ['Legs', legs ? `${a.lw}:${a.ll}` : '–'], ['Höchstes Finish', a.hiCo || '–'], ['Bestes 501-Leg', a.best ? a.best + ' Darts' : '–'], ['Darts geworfen', sum(games.map(dartsOf)).toLocaleString('de-DE')]];
   const title = a.n ? `Ø ${fmt(a.avg, 1)} in ${a.n} ${a.n === 1 ? 'Match' : 'Matches'}` : 'Noch keine X01-Matches in diesem Zeitraum';
   const trTypes = Object.entries(allTypes()).filter(([k]) => games.some(g => g.type === k));
   const recs = records();
-  const hist = games.slice().reverse();
-  const shown = hist.slice(0, App.histN || 15);
-  return `<section class="phead"><h1>${title}</h1><p class="lead">${a.n && prev.n && f.days ? `Vorperiode: Ø ${fmt(prev.avg, 1)} · ` : ''}${a.c180} × 180 · Doppelquote ${a.co != null ? fmt(a.co, 1) + ' %' : '–'}</p></section>
-  <div class="filters"><div class="chips">${[[7, '7 Tage'], [30, '30 Tage'], [90, '90 Tage'], [365, '1 Jahr'], [0, 'Alles']].map(([v, l]) => chip('days', v, l)).join('')}</div>
-    <div class="chips">${[['all', 'Alle Gegner'], ['bot', 'Bot'], ['guest', 'Mitspieler'], ['solo', 'Solo']].map(([v, l]) => chip('opp', v, l)).join('')}</div>
-    <select id="sf-start" data-ch="sfstart" aria-label="Startpunkte"><option value="">Alle Modi</option>${[301, 501, 701, 1001].map(v => `<option ${String(f.start) === String(v) ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-  <section class="tiles six">${tiles.map(t => `<div class="tile"><span class="tl">${t[0]}</span><b class="tv">${t[1]}</b>${t[2] ? `<span class="ts">${t[2]}</span>` : ''}</div>`).join('')}</section>
+  const sec = f.sec;
+  return `<section class="phead"><h1>${title}</h1></section>
+  <div class="tabs sectabs">${[['over', 'Übersicht'], ['games', 'Spiele'], ['ana', 'Analyse']].map(([v, l]) => `<button class="${sec === v ? 'on' : ''}" data-act="sf" data-k="sec" data-v="${v}" aria-pressed="${sec === v}">${l}</button>`).join('')}</div>
+  <div class="filters">${[['days', 'Zeitraum', [[7, '7 Tage'], [30, '30 Tage'], [90, '90 Tage'], [365, '1 Jahr'], [0, 'Gesamt']]],
+    ['opp', 'Gegner', [['all', 'Alle'], ['bot', 'Bot'], ['guest', 'Mitspieler'], ['solo', 'Solo']]],
+    ['start', 'Startpunkte', [['', 'Alle'], ...[301, 501, 701, 1001].map(v => [v, v])]]].map(([k, l, o]) => `<label><span>${l}</span><select id="sf-${k}" data-ch="sfsel" data-k="${k}">${o.map(([v, t]) => `<option value="${v}" ${String(f[k]) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}</div>
+  ${sec === 'games' ? histHTML(games, f) : sec === 'ana' ? statAnalysis() : statOverview()}`;
+  function statOverview() { return `<section class="tiles">${tiles.map(t => `<div class="tile"><span class="tl">${t[0]}</span><b class="tv">${t[1]}</b>${t[2] ? `<span class="ts">${t[2]}</span>` : ''}</div>`).join('')}</section>
+  <section class="card"><h3>Hohe Aufnahmen</h3><div class="tons">${[['180', a.c180], ['140+', a.c140], ['100+', a.c100], ['60+', a.c60]].map(([l, v]) => `<div><span>${l}</span><b>${v}</b><small>${per(v)}</small></div>`).join('')}</div>
+    <div class="facts">${facts.map(([l, v]) => `<div><span>${l}</span><b>${esc(v)}</b></div>`).join('')}</div></section>
   <section class="card"><div class="row between wrap"><h3>Entwicklung</h3><div class="tabs">${[['avg', 'Average'], ['f9', 'First 9'], ['co', 'Doppelquote'], ['tons', '180 / 140+ / 100+']].map(([v, l]) => `<button class="${f.tab === v ? 'on' : ''}" data-act="sf" data-k="tab" data-v="${v}">${l}</button>`).join('')}</div></div>
     <div id="ch-main" class="chartbox tall"></div><div id="ch-legend" class="legend"></div></section>
-  <section class="grid2">
+  <section class="card"><h3>Rekorde</h3><div class="recs">${recs.length ? recs.map(r => `<div><span>${esc(r[0])}</span><b>${esc(r[1])}</b><small>${esc(r[2])}</small></div>`).join('') : '<p class="muted">Noch keine Rekorde</p>'}</div></section>`; }
+  function statAnalysis() { return `<section class="grid2">
     <div class="card"><h3>Verteilung der Aufnahmen</h3><p class="muted small">${a.vs.length} Aufnahmen in X01-Matches</p><div id="ch-dist" class="chartbox"></div></div>
     <div class="card"><h3>Trefferquote je Doppel</h3><p class="muted small">aus Einzeldart-Eingabe, Bob's 27, Doppel-Runde und Doppel-Fokus</p><div id="ch-dbl" class="chartbox"></div></div>
   </section>
   <section class="grid2">
     <div class="card"><h3>Trefferbild</h3><p class="muted small">Alle erfassten Einzeldarts im Zeitraum – je heller, desto häufiger</p><div class="hmbox">${boardSVG({ heat: aggHM(games), label: 'Trefferbild' })}</div></div>
-    <div class="card"><h3>Trainingskalender</h3><p class="muted small">geworfene Darts pro Tag</p>${calendarHTML(17)}
-      <h3 class="mt">Rekorde</h3><div class="recs">${recs.length ? recs.map(r => `<div><span>${esc(r[0])}</span><b>${esc(r[1])}</b><small>${esc(r[2])}</small></div>`).join('') : '<p class="muted">Noch keine Rekorde</p>'}</div></div>
+    <div class="card"><h3>Trainingskalender</h3><p class="muted small">geworfene Darts pro Tag</p>${calendarHTML(17)}</div>
   </section>
   ${trTypes.length ? `<section class="card"><h3>Trainingsfortschritt</h3><div class="trgrid">${trTypes.map(([k, d]) => {
     const gs = games.filter(g => g.type === k), vals = gs.map(trValue).filter(v => v != null);
     const best = d.low ? Math.min(...vals) : Math.max(...vals);
     return `<div class="trc"><b>${esc(d.name)}</b><span class="muted small">${gs.length}× · Einheit: ${esc(d.unit)}</span><div class="trv"><span>Letztes <b>${esc(trFmt(gs[gs.length - 1]))}</b></span><span>Bestes <b>${esc(k === 'checkout' ? fmt(best, 0) + ' %' : k === 'ladder' ? 'Stufe ' + best : trScoreFmt(k, best))}</b></span></div>${sparkline(vals.slice(-14), 220, 40)}</div>`;
-  }).join('')}</div></section>` : ''}
-  <section class="card"><div class="row between wrap"><h3>Alle Spiele im Zeitraum</h3><div class="row gap"><button class="btn sm" data-act="exportcsv">${icon('download')} CSV</button><button class="btn sm" data-act="go" data-v="einstellungen">${icon('upload')} Sichern & Import</button></div></div>
-    ${hist.length ? `<table class="gtable stack"><thead><tr><th>Datum</th><th>Spiel</th><th>Gegner</th><th>Ergebnis</th><th>Wert</th><th></th></tr></thead><tbody>
-    ${shown.map(g => `<tr><td>${fmtDT(g.t)}</td><td>${esc(GAME_NAMES()[g.type] || g.type)}${g.demo ? ' <small class="muted">Beispiel</small>' : ''}</td><td>${g.opp && g.opp.length ? esc(g.opp.map(o => o.n + (o.a ? ' (Ø ' + Math.round(o.a) + ')' : '')).join(', ')) : 'solo'}</td><td>${g.res ? `<span class="res ${g.res}">${{ W: 'Sieg', L: 'Niederlage', D: 'Remis' }[g.res]}</span>` : '–'}</td><td><b>${esc(trFmt(g))}</b></td>
-      <td class="acts"><button class="iconbtn sm" data-act="gdetail" data-v="${g.id}" aria-label="Details">${icon('info')}</button><button class="iconbtn sm" data-act="gdel" data-v="${g.id}" aria-label="Spiel löschen">${icon('trash')}</button></td></tr>`).join('')}</tbody></table>
-    ${hist.length > shown.length ? `<div class="center"><button class="btn ghost" data-act="histmore">Weitere ${Math.min(15, hist.length - shown.length)} anzeigen</button></div>` : ''}` : '<p class="muted">Keine Spiele in diesem Zeitraum.</p>'}</section>`;
+  }).join('')}</div></section>` : ''}`; }
 }
 function mountStatsCharts() {
   const f = App.sf, xs = x01List(f).slice().sort((a, b) => a.t - b.t);
   const games = S.games.filter(g => inPeriod(g, f.days));
+  if (f.sec === 'games') return;
+  if (f.sec === 'ana') { distChart($('#ch-dist'), aggX(xs).vs); dblChart($('#ch-dbl'), aggDbl(games)); return; }
   const leg = $('#ch-legend');
   if (f.tab === 'avg' || f.tab === 'f9') {
     const val = g => f.tab === 'avg' ? g.st.avg : (g.st.f9d ? g.st.f9p / g.st.f9d * 3 : null);
@@ -4877,23 +5067,22 @@ function mountStatsCharts() {
     });
     leg.innerHTML = `<span><i class="sq" style="background:var(--s1)"></i>100–139</span><span><i class="sq" style="background:var(--s2)"></i>140–179</span><span><i class="sq" style="background:var(--s3)"></i>180</span><span class="muted">pro Woche</span>`;
   }
-  distChart($('#ch-dist'), aggX(xs).vs);
-  dblChart($('#ch-dbl'), aggDbl(games));
 }
 async function gameDetail(id) {
   const g = S.games.find(x => x.id === id); if (!g) return;
   const name = GAME_NAMES()[g.type] || g.type;
   let body = `<p class="muted">${fmtDT(g.t)} · ${g.dur ? Math.round(g.dur / 60) + ' min' : ''}${g.opp && g.opp.length ? ' · gegen ' + esc(g.opp.map(o => o.n).join(', ')) : ''}${g.cfg && g.cfg.fmt ? ' · ' + esc(g.cfg.fmt) : ''}</p>`;
   if (g.st) {
-    const s = g.st;
-    body += `<div class="facts">${[['Average', fmt(s.avg, 2)], ['First 9', s.f9d ? fmt(s.f9p / s.f9d * 3, 2) : '–'], ['Darts', s.darts], ['180', s.c180], ['140+', s.c140], ['100+', s.c100], ['Doppelquote', s.coA ? `${fmt(s.coH / s.coA * 100, 1)} % (${s.coH}/${s.coA})` : '–'], ['Höchstes Finish', s.hiCo || '–'], ['Bestes Leg', s.best ? s.best + ' Darts' : '–'], ['Legs', `${s.lw}:${s.ll}`]].map(([l, v]) => `<div><span>${l}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
-    if (g.legs && g.legs.length) body += `<div class="lbl">Legs</div><div class="trlist">${g.legs.map((l, i) => `<span class="${l.w === 1 ? 'ok' : 'no'}">${g.tr ? l.s : 'Leg ' + (i + 1)}<small>${l.w === 1 ? l.d + ' D' + (l.co ? ' · ' + l.co : '') : '✕'}</small></span>`).join('')}</div>`;
-    if (g.botAvg) body += `<p class="muted small">Bot-Average in diesem Match: ${fmt(g.botAvg, 2)}</p>`;
+    const sc = gameScore(g), opp = g.opp || [], full = opp.length && opp.every(o => o.st);
+    body += statBoard([S.set.name, ...opp.map(o => o.n)], full ? [g.st, ...opp.map(o => o.st)] : [g.st], sc ? { sc, unit: isSets(g) ? 'Sets' : 'Legs' } : {});
+    if (!full && opp.length) body += `<p class="muted small">Werte von ${esc(S.set.name)}.${g.botAvg ? ` Bot-Average: ${fmt(g.botAvg, 1)}.` : ''} Die Werte der Gegner speichert Oche erst seit dem neuesten Update.</p>`;
+    if (g.legs && g.legs.length) body += `<div class="lbl">${g.tr ? 'Runden' : 'Legs'}</div>` + (opp.length ? legListHTML(g) : `<div class="trlist">${g.legs.map((l, i) => `<span class="${l.w === 1 ? 'ok' : 'no'}">${g.tr ? esc(l.s) : 'Leg ' + (i + 1)}<small>${l.w === 1 ? esc(l.d + ' D' + (l.co ? ' · ' + l.co : '')) : '✕'}</small></span>`).join('')}</div>`);
   } else if (g.tr) {
-    const t = g.tr;
-    body += `<div class="facts">${[['Ergebnis', trFmt(g)], ['Treffer', t.att ? `${t.hits}/${t.att}` : '–'], ['Quote', t.att ? fmt(t.hits / t.att * 100, 1) + ' %' : '–']].concat(g.res ? [['Ergebnis vs. Bot', { W: 'Sieg', L: 'Niederlage', D: 'Remis' }[g.res]]] : []).map(([l, v]) => `<div><span>${l}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
+    const t = g.tr, sc = gameScore(g);
+    if (sc) body += `<div class="sbh"><div><span>${esc(S.set.name)}</span><b>${esc(sc[0])}</b></div><i>${esc((allTypes()[g.type] || {}).unit || '')}</i><div><span>${esc(g.opp[0].n)}</span><b>${esc(sc[1])}</b></div></div>`;
+    body += `<div class="facts">${(sc ? [] : [['Ergebnis', trFmt(g)]]).concat(t.c180 != null ? [['180', t.c180], ['140+', t.c140], ['100+', t.c100]] : [], [ ['Treffer', t.att ? `${t.hits}/${t.att}` : '–'], ['Quote', t.att ? fmt(t.hits / t.att * 100, 1) + ' %' : '–']].filter(r => t.att), g.res ? [['Ergebnis vs. Bot', { W: 'Sieg', L: 'Niederlage', D: 'Remis' }[g.res]]] : []).map(([l, v]) => `<div><span>${l}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
   }
-  const r = await modal({ title: name, html: body, buttons: [{ l: 'Löschen', v: 'del', cls: 'danger' }, { l: 'Schließen', v: null, cls: 'primary' }], wide: true });
+  const r = await modal({ title: name, html: body, buttons: [{ l: 'Löschen', v: 'del', cls: 'danger' }, { l: 'Schließen', v: null, cls: 'primary' }] });
   if (r === 'del') delGame(id);
 }
 async function delGame(id) {
@@ -5098,7 +5287,7 @@ function importData(text) {
   const add = d.games.filter(g => g && g.id && typeof g.t === 'number' && !have.has(g.id)).map(g => { const c = JSON.parse(JSON.stringify(g)); delete c._s; if (remap.has(c.pid)) c.pid = remap.get(c.pid); if (!known.has(c.pid)) c.pid = S.set.active; return c; });
   add.forEach(g => S.all.push(g));
   S.all.sort((a, b) => a.t - b.t); refreshMine(); saveGames(); add.forEach(g => Cloud.put(g));
-  if (Array.isArray(d.bots)) { const ids = new Set(S.bots.map(b => b.id)); d.bots.filter(b => b && b.id && !ids.has(b.id)).forEach(b => S.bots.push({ id: String(b.id), name: String(b.name || 'Bot').slice(0, 24), avg: clamp(+b.avg || 50, 15, 120), dbl: +b.dbl || 1, form: b.form != null ? +b.form : .12 })); }
+  if (Array.isArray(d.bots)) { const ids = new Set(S.bots.map(b => b.id)); d.bots.filter(b => b && b.id && !ids.has(b.id)).forEach(b => S.bots.push({ id: String(b.id), name: String(b.name || 'Bot').slice(0, 24), ...botOpts(b) })); }
   if (d.settings && typeof d.settings === 'object' && !S.set.updatedAt) {
     for (const k of Object.keys(DEF)) if (k !== 'x01' && k !== 'tr' && k !== 'name' && k !== 'color' && typeof d.settings[k] === typeof DEF[k]) S.set[k] = d.settings[k];
     if (!ACCENTS[S.set.accent]) S.set.accent = 'red';
@@ -5607,7 +5796,7 @@ const ACT = {
   async discard() { if (await confirmBox('Laufendes Spiel verwerfen?', 'Das pausierte Spiel wird gelöscht und nicht gewertet.', 'Verwerfen')) { S.cur = null; saveCurrent(); render(); } },
   quick501() {
     const o = S.set.x01.opps.find(x => x.kind === 'bot') || { bot: 'b55' }, b = botById(o.bot);
-    startX01(Object.assign(buildX01Cfg(), { start: 501, format: 'legs', handicap: false, players: [{ kind: 'me', name: S.set.name, pid: S.set.active }, { kind: 'bot', name: b.name, avg: b.avg, dbl: b.dbl, form: b.form }] }));
+    startX01(Object.assign(buildX01Cfg(), { start: 501, format: 'legs', handicap: false, players: [{ kind: 'me', name: S.set.name, pid: S.set.active }, botPlayer(b)] }));
   },
   nethost() {
     if (!netName()) return;
@@ -5655,7 +5844,7 @@ const ACT = {
   dk(el) { const P = App.play; let k = el.dataset.k; if (k === 'S25' && P.mult === 2) k = 'D25'; submitDart(k); },
   dundo() { undoX01(); },
   undo() { const P = App.play; if (!P) return; if (P.kind === 'x01') undoX01(); else if (P.kind === 'tg') undoTG(); },
-  mstats() { modal({ title: 'Live-Statistik', html: liveStatsHTML(App.play.m), wide: true, buttons: [{ l: 'Schließen', v: null, cls: 'primary' }] }); },
+  mstats() { modal({ title: 'Statistik', html: liveStatsHTML(App.play.m), buttons: [{ l: 'Schließen', v: null, cls: 'primary' }] }); },
   legnext() {
     const P = App.play; if (!P || P.kind !== 'x01') return;
     const m = P.m;
@@ -5681,8 +5870,8 @@ const ACT = {
   tgd: el => tgHuman('dart', el.dataset.k),
   tgagain() { const g = App.play.g; launchTraining(g.type, g.cfg); },
   gdetail: el => gameDetail(el.dataset.v),
-  gdel: el => delGame(el.dataset.v),
   sf(el) { const k = el.dataset.k; App.sf[k] = k === 'days' ? +el.dataset.v : el.dataset.v; App.histN = 15; render(); },
+  histall() { App.sf = Object.assign(App.sf || statFilter(), { sec: 'games', days: 0, opp: 'all', start: '', hist: 'all' }); App.histN = 15; go('statistik'); },
   histmore() { App.histN += 15; render(); },
   gset(el) { const k = el.dataset.k; S.set[k] = el.dataset.v; applyTheme(); saveSettings(); render(); },
   greset() { Object.assign(S.set, clone(GFX_DEF)); applyTheme(); saveSettings(); render(); toast('Design zurückgesetzt', 'ok'); },
@@ -5748,9 +5937,16 @@ const ACT = {
     if (!(await confirmBox(`Alle Spiele von ${S.set.name} löschen?`, `${S.games.length} Spiele dieses Profils werden unwiderruflich gelöscht. Andere Profile bleiben erhalten. Tipp: vorher ein Backup exportieren.`, 'Alles löschen'))) return;
     deleteGames(S.games.map(g => g.id)); S.cur = null; saveCurrent(); render(); toast('Spiele gelöscht');
   },
-  botplay(el) { const b = botById(el.dataset.v); startX01(Object.assign(buildX01Cfg(), { start: 501, format: 'legs', handicap: false, players: [{ kind: 'me', name: S.set.name, pid: S.set.active }, { kind: 'bot', name: b.name, avg: b.avg, dbl: b.dbl, form: b.form }] })); },
-  botlabplay() { const a = Math.round(App.botLab.avg); startX01(Object.assign(buildX01Cfg(), { start: 501, format: 'legs', handicap: false, players: [{ kind: 'me', name: S.set.name, pid: S.set.active }, { kind: 'bot', name: 'Bot Ø ' + a, avg: a }] })); },
+  botplay(el) { const b = botById(el.dataset.v); startX01(Object.assign(buildX01Cfg(), { start: 501, format: 'legs', handicap: false, players: [{ kind: 'me', name: S.set.name, pid: S.set.active }, botPlayer(b)] })); },
+  botlabplay() { const a = Math.round(App.botLab.avg); startX01(Object.assign(buildX01Cfg(), { start: 501, format: 'legs', handicap: false, players: [{ kind: 'me', name: S.set.name, pid: S.set.active }, botPlayer({ name: 'Bot Ø ' + a, avg: a, dq: App.botLab.dq })] })); },
   botnew: () => botForm(null),
+  botlabsave: () => botForm(null, App.botLab),
+  botcopy: el => botForm(null, botById(el.dataset.v)),
+  async oppbotedit(el) {
+    const o = S.set.x01.opps[+el.dataset.i], own = S.bots.find(b => b.id === o.bot);
+    const b = await botForm(own || null, botById(o.bot));
+    if (b && !own) { o.bot = b.id; saveSettings(); render(); }
+  },
   botedit: el => botForm(S.bots.find(b => b.id === el.dataset.v)),
   async botdel(el) {
     const b = S.bots.find(x => x.id === el.dataset.v); if (!b) return;
@@ -5771,8 +5967,10 @@ const CH = {
   opppro: el => { const o = S.set.x01.opps[+el.dataset.i]; if (el.value === 'guest') { o.kind = 'guest'; delete o.pid; o.name = o.name || ''; } else { o.kind = 'pro'; o.pid = el.value; } saveSettings(); render(); },
   handicap: el => { S.set.x01.handicap = el.checked; saveSettings(); render(); },
   start: el => { const v = Math.round(+el.value); if (v >= 2 && v <= 9999) { S.set.x01.start = v; saveSettings(); render(); } },
+  botlabdq: el => { const l = App.botLab; l.dq = el.checked ? Math.round(clamp(botStatsCached({ avg: l.avg }).co, 5, 90)) : 0; render(); },
+  botlabdqv: (el, ev) => { App.botLab.dq = +el.value; $('#bldv').textContent = el.value + ' %'; if (ev.type === 'change') render(); },
   botlab: (el, ev) => { App.botLab.avg = +el.value; $('#blv').textContent = el.value; if (ev.type === 'change') render(); },
-  sfstart: el => { App.sf.start = el.value; render(); },
+  sfsel: el => { const k = el.dataset.k; App.sf[k] = k === 'days' ? +el.value : el.value; App.histN = 15; render(); },
   sname: (el, e) => { S.set.name = el.value.trim().slice(0, 20) || prof().name; saveSettings(); if (e.type === 'change') render(); else { const pc = $('#pchip'); if (pc) pc.innerHTML = profChipHTML(); } },
   snum: el => { const v = +el.value; if (v > 0) { S.set[el.dataset.k] = v; saveSettings(); } },
   stog: el => { const k = el.dataset.k; S.set[k] = el.checked; saveSettings(); if (k === 'camReplay') { if (el.checked) Cam.begin(); else Cam.mark(null); } if (k === 'cam' || k === 'camAuto') Cam.sync(); },
