@@ -112,6 +112,17 @@ input[type=range]{width:100%;accent-color:var(--ac);min-height:36px}
 .spark{margin-top:4px;max-width:100%}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .grid2>.card{margin-bottom:18px}
+.foldh{flex:1;min-width:0;margin-bottom:12px}.row>.foldh+.linkbtn{margin:-10px 0 2px}
+.foldbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;margin:-10px 0;padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:left;cursor:pointer}
+.foldbtn .ic{flex:none;width:22px;height:22px;fill:none;stroke:var(--ink2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.foldbtn:hover .ic{stroke:var(--ink)}
+.foldbtn[aria-expanded=false] .ic{transform:rotate(-90deg)}
+.folded{align-self:start}.folded .foldh{margin-bottom:0}
+.foldpv{display:flex;gap:8px;margin:8px 0 0}.foldpv span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.foldpv b{flex:none}
+.cut{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-bottom:0}
+.cutbtn{display:block;font-size:14px;min-height:36px;margin-bottom:6px}
+.foldall{margin-top:8px;min-height:40px}
+@media(prefers-reduced-motion:reduce){.foldbtn .ic{transition:none}}
 .tips{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .tips li{display:flex;gap:12px;align-items:flex-start;padding:12px;background:var(--bg2);border-radius:calc(12px*var(--rk));border:1px solid var(--line)}
 .tips li .ic{color:var(--ac);margin-top:2px}
@@ -1125,6 +1136,7 @@ const DEF = {
   botSpeed: 'normal',
   cam: false, camReplay: true, camDev: '', camBig: false, camPos: null, camAuto: false, camCal: null, camSrc: 'local', camPeer: '',
   x01: { start: 501, inMode: 'straight', outMode: 'double', format: 'legs', bestOf: false, legs: 3, sets: 3, legsPerSet: 3, starter: 'me', handicap: false, opps: [{ kind: 'bot', bot: 'b55' }] },
+  foldOn: true, foldText: true, folds: {},
   tr: {},
   updatedAt: 0
 };
@@ -4917,6 +4929,82 @@ function gfxCardHTML() {
       <div class="row gap">${boardSVG({ label: 'Vorschau Dartboard', hl: new Set(['T20', 'S11', 'D25']) }).replace(/id="bsh"/, 'id="bshv"').replace(/url\(#bsh\)/, 'url(#bshv)')}<div style="display:grid;gap:8px;flex:1"><button class="btn primary sm" tabindex="-1">Weiter</button><button class="btn sm" tabindex="-1">Rückgängig</button></div></div>
     </div><div class="pvt">Vorschau</div></aside></div></section>`;
 }
+/* ===== Einklappbare Bereiche und lange Texte =====
+   Läuft nach dem Zeichnen über die fertige Ansicht, damit die Ansichten selbst nichts davon wissen müssen.
+   S.set.folds merkt sich je Bereich, ob er zu ist. Schlüssel: Ansicht/Überschrift oder Ansicht/data-fold. */
+const FOLD_START = ['Coach-Hinweise', 'Zuletzt gespielt', 'Trainingskalender'];
+const Fold = {
+  views: ['start', 'einstellungen'],
+  more: new Set(), /* ausgeklappte Langtexte, nur bis zum Neuladen */
+  closed: k => S.set.foldOn && !!(S.set.folds || {})[k],
+  set(keys, on) {
+    const f = Object.assign({}, S.set.folds);
+    keys.forEach(k => { if (on) f[k] = 1; else delete f[k]; });
+    S.set.folds = f; saveSettings();
+  },
+  apply(root, v) {
+    if (S.set.foldOn && this.views.includes(v) && prof().setup) root.querySelectorAll('.card').forEach(c => this.card(c, v));
+    if (v === 'einstellungen' && S.set.foldOn) {
+      const ph = root.querySelector('.phead');
+      if (ph) ph.insertAdjacentHTML('beforeend', '<button class="linkbtn foldall" data-act="foldall"></button>');
+      this.allLabel();
+    }
+    this.texts(root);
+  },
+  card(c, v) {
+    const head = c.firstElementChild, h = head && (head.matches('h3') ? head : head.matches('.row') ? head.querySelector(':scope>h3') : null);
+    if (!h || !head.nextSibling) return;
+    const key = v + '/' + (c.dataset.fold || h.textContent.trim()), id = 'fold-' + key.replace(/[^a-z0-9]+/gi, '-');
+    const body = document.createElement('div');
+    body.className = 'foldbody'; body.id = id;
+    while (head.nextSibling) body.append(head.nextSibling);
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'foldbtn'; btn.dataset.act = 'fold'; btn.setAttribute('aria-controls', id);
+    const t = document.createElement('span'); t.className = h.className; t.append(...h.childNodes);
+    btn.append(t); btn.insertAdjacentHTML('beforeend', '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
+    h.className = 'foldh'; h.append(btn);
+    c.append(body); c.dataset.fkey = key;
+    if (v === 'start') {
+      const li = body.querySelector('li'), n = body.querySelectorAll('li').length;
+      const g = li && li.querySelector('.gname b'), val = li && li.querySelector('.gval');
+      const txt = g ? g.textContent + (val ? ' · ' + val.textContent : '') : li ? li.textContent.trim() : '';
+      if (txt) { const p = document.createElement('p'); p.className = 'foldpv muted small'; p.textContent = txt; if (n > 1) { const b = document.createElement('b'); b.textContent = ' +' + (n - 1); const w = document.createElement('span'); w.textContent = txt; p.replaceChildren(w, b); } c.append(p); }
+    }
+    this.show(c, this.closed(key));
+  },
+  show(c, shut) {
+    c.classList.toggle('folded', shut);
+    c.querySelector('.foldbody').hidden = shut;
+    const pv = c.querySelector('.foldpv'); if (pv) pv.hidden = !shut;
+    c.querySelector('.foldbtn').setAttribute('aria-expanded', String(!shut));
+  },
+  allLabel() {
+    const b = $('.foldall'); if (b) b.textContent = $$('.card[data-fkey]').some(c => !c.classList.contains('folded')) ? 'Alle Bereiche einklappen' : 'Alle Bereiche aufklappen';
+  },
+  /* Lange Fließtexte auf zwei Zeilen kürzen, aber nur wenn dabei wirklich etwas wegfällt */
+  texts(root) {
+    if (!S.set.foldText) return;
+    root.querySelectorAll('p.muted,p.lead').forEach(p => {
+      const k = p.textContent.trim().slice(0, 60);
+      if (p.textContent.length < 120 || p.dataset.cut || p.closest('[hidden]') || p.querySelector('button')) return;
+      const open = this.more.has(k);
+      p.classList.add('cut');
+      if (p.scrollHeight <= p.clientHeight + 4) { p.classList.remove('cut'); return; }
+      p.dataset.cut = k; p.classList.toggle('cut', !open);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'linkbtn cutbtn'; b.dataset.act = 'cut'; b.textContent = open ? 'Weniger anzeigen' : 'Mehr anzeigen'; b.setAttribute('aria-expanded', String(open));
+      p.after(b);
+    });
+  }
+};
+function foldCardHTML() {
+  const s = S.set, tog = (ch, k, on, l) => `<label class="tog"><input type="checkbox" data-ch="${ch}" data-k="${k}" ${on ? 'checked' : ''}><span>${l}</span></label>`;
+  return `<section class="card" data-fold="texte"><h3>Lange Texte &amp; Bereiche</h3>
+    ${tog('foldset', 'foldText', s.foldText, 'Lange Texte kürzen und mit „Mehr anzeigen“ ausklappen')}
+    ${tog('foldset', 'foldOn', s.foldOn, 'Bereiche auf Startseite und in den Einstellungen einklappbar machen')}
+    ${s.foldOn ? `<div class="lbl">Auf der Startseite aufgeklappt</div>${FOLD_START.map(t => tog('foldstart', 'start/' + t, !Fold.closed('start/' + t), t)).join('')}
+    <p class="muted small">Ein Tipp auf die Überschrift klappt den Bereich auf oder zu. Oche merkt sich das.</p>` : ''}</section>`;
+}
 /* ===== Einstellungen ===== */
 function viewSettings() {
   const s = S.set;
@@ -4925,7 +5013,7 @@ function viewSettings() {
   const nDemo = S.games.filter(g => g.demo).length;
   return `<section class="phead"><h1>Einstellungen</h1><p class="lead">Alles wird automatisch gespeichert. ${Cloud.on ? 'Deine Daten werden zusätzlich in deinem Claude-Konto gesichert und sind auf deinen Geräten verfügbar.' : 'Daten liegen in diesem Browser – sichere sie regelmäßig mit dem Export.'}</p></section>
   <div class="setup">
-    <section class="card"><h3 class="row gap">${avatar(prof(), 'sm')}Profil: ${esc(s.name)}</h3><div class="form">
+    <section class="card" data-fold="profil"><h3 class="row gap">${avatar(prof(), 'sm')}Profil: ${esc(s.name)}</h3><div class="form">
       <label class="fld"><span>Name</span><input type="text" id="s-name" data-ch="sname" value="${esc(s.name)}" maxlength="20"></label>
       <div class="fld"><span>Profilfarbe</span><div class="pcols">${PCOLORS.map((c, i) => `<button class="pcol ${s.color === c ? 'on' : ''}" data-act="pcolor" data-v="${c}" aria-label="Farbe ${i + 1}" aria-pressed="${s.color === c}"><i style="--pc:${c}"></i></button>`).join('')}</div></div>
       <label class="fld"><span>Ziel-Average</span><input type="number" id="s-goalAvg" data-ch="snum" data-k="goalAvg" value="${s.goalAvg}" min="10" max="120"></label>
@@ -4934,6 +5022,7 @@ function viewSettings() {
     <section class="card"><h3>Spielerprofile</h3><p class="muted">Ziele, Eingabe-Art, Trainings- und Match-Einstellungen gelten pro Profil. Ton, Design und Bot-Tempo gelten für das ganze Gerät.</p>
       ${profileListHTML(false)}<button class="btn wide" data-act="padd">${icon('plus')} Neues Profil</button></section>
     ${gfxCardHTML()}
+    ${foldCardHTML()}
     <section class="card"><h3>Spiel & Eingabe</h3>
       <div class="lbl">Standard-Eingabe</div>${chips('input', [['visit', 'Summe je Aufnahme'], ['darts', 'Einzeldarts']])}
       <div class="lbl">Einzeldarts eingeben über</div>${chips('padStyle', [['pad', 'Tastenfeld'], ['board', 'Dartboard antippen']])}
@@ -5482,6 +5571,7 @@ function render() {
   const pc = $('#pchip'); if (pc) pc.innerHTML = profChipHTML();
   main.innerHTML = `<header class="mtop"><a class="mlogo" href="#start" aria-label="Oche Startseite">${LOGO}<b>Oche</b></a>${area === 'scorer' ? profChipHTML() : ''}</header><nav class="asw" aria-label="Bereich">${areaSwitch(area)}</nav><div class="view v-${v}">${VIEWS[v][0]()}</div>`;
   document.title = area === 'journal' ? VIEWS[v][1] + ' – Oche Journal' : 'Oche Dart-Trainer';
+  Fold.apply(main.querySelector('.view'), v);
   djRefresh();
   if (v === 'statistik') mountStatsCharts();
   if (v === 'einstellungen') checkDesk();
@@ -5499,6 +5589,9 @@ const ACT = {
   djplan: el => { DJ.sp = el.dataset.v; go('spielplan'); }, djcal: el => { DJ.cal = el.dataset.v; render(); }, djpf: el => { DJ.pf = el.dataset.v; render(); },
   async djreload() { await djRefresh(true); toast(DJ.live === 'ok' ? 'Journal ist aktuell' : 'Keine Verbindung zu den Turnierdaten', DJ.live === 'ok' ? 'ok' : 'warn'); },
   go: el => go(el.dataset.v),
+  fold(el) { const c = el.closest('.card'), shut = !c.classList.contains('folded'); Fold.show(c, shut); Fold.set([c.dataset.fkey], shut); if (!shut) Fold.texts(c); Fold.allLabel(); },
+  foldall() { const cs = $$('.card[data-fkey]'), shut = cs.some(c => !c.classList.contains('folded')); cs.forEach(c => Fold.show(c, shut)); Fold.set(cs.map(c => c.dataset.fkey), shut); if (!shut) cs.forEach(c => Fold.texts(c)); Fold.allLabel(); },
+  cut(el) { const p = el.previousElementSibling, open = p.classList.contains('cut'), k = p.dataset.cut; p.classList.toggle('cut', !open); Fold.more[open ? 'add' : 'delete'](k); el.textContent = open ? 'Weniger anzeigen' : 'Mehr anzeigen'; el.setAttribute('aria-expanded', String(open)); },
   home: () => { App.play = null; go('start'); },
   async quit() {
     const P = App.play;
@@ -5668,6 +5761,8 @@ const ACT = {
 const CH = {
   gopa: (el, e) => { S.set.bgOpa = +el.value; applyTheme(); const b = $('#gopa'); if (b) b.textContent = el.value + ' %'; if (e.type === 'change') saveSettings(); },
   gcolor: (el, e) => { if (!hexRGB(el.value)) return; S.set.accent = 'custom'; S.set.accentC = el.value; applyTheme(); if (e.type === 'change') { saveSettings(); render(); } },
+  foldset: el => { S.set[el.dataset.k] = el.checked; saveSettings(); render(); },
+  foldstart: el => Fold.set([el.dataset.k], !el.checked),
   gtog: el => { S.set[el.dataset.k] = el.checked; applyTheme(); saveSettings(); render(); },
   hcme: el => { S.set.x01.meStart = clamp(+el.value || 501, 2, 9999); saveSettings(); },
   hcopp: el => { S.set.x01.opps[+el.dataset.i].start = clamp(+el.value || 501, 2, 9999); saveSettings(); },
