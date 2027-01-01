@@ -376,6 +376,11 @@ input[type=range]{width:100%;accent-color:var(--ac);min-height:36px}
 .botava{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--card2);color:var(--ac);animation:pulse 1.2s ease-in-out infinite}
 .botava .ic{width:32px;height:32px}
 @keyframes pulse{50%{transform:scale(1.08)}}
+.netst{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ink3);margin-right:7px;vertical-align:baseline}.netst.on{background:#2fae66}
+.netcode{font-family:var(--fd);font-weight:700;font-size:clamp(44px,12vw,76px);letter-spacing:.12em;line-height:1.1;margin:6px 0 14px;user-select:all;-webkit-user-select:all}
+.netin{text-transform:uppercase;letter-spacing:.18em;font-size:22px!important;font-weight:600}
+.netwait{margin:16px 0}.neterr{color:var(--ink);background:var(--bg2);border:1px solid var(--line2);border-radius:calc(10px*var(--rk));padding:10px 12px}
+.netcard{max-width:620px}
 @media(prefers-reduced-motion:reduce){.botava{animation:none}}
 .vlog{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;overflow:auto;max-height:30vh}
 .vlog table{width:100%;border-collapse:collapse;font-size:14px}
@@ -684,6 +689,11 @@ html:has(.play > .pmain) body{position:fixed;inset:0;width:100%}
   .mults button{min-height:40px}
   .dpad{gap:6px}.dpad>:not(.nums){flex-shrink:0}
   .nums{grid-auto-rows:minmax(30px,1fr);gap:5px}
+}
+/* niedrige Handy-Bildschirme (Safari mit Leisten): Tastenfeld und Fußzeile dürfen sich nicht überlagern */
+@media(max-width:760px) and (max-height:720px){
+  .keys{grid-auto-rows:minmax(31px,1fr);gap:6px}.keys button{line-height:1;padding:0}
+  .pc-co{min-height:22px}.pc-meta{gap:0 8px}.kpd,.kpfoot{flex:none}.quick .qb{min-height:36px}
 }
 @media(max-width:900px){
   #side{background:color-mix(in srgb,var(--bg2) 96%,transparent)!important;box-shadow:0 -10px 30px rgba(0,0,0,.35)}
@@ -1094,6 +1104,7 @@ const IC = {
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   corner: '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="13" y="13" width="6" height="6" rx="1"/>',
   tree: '<path d="M4 5h5v5h5M4 15h5v-5M4 20h16M14 10h6"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>',
   cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   crosshair: '<circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'
@@ -2585,7 +2596,7 @@ const Voice = {
     const g = P.g, d = tgDef(g), s = g.players[g.turn].s, k = d.input(s, g.cfg);
     return k === 'hits' ? 'hits' : k === 'score' ? 'sum' : d.pad(s, g.cfg);
   },
-  human() { const P = this.play(); if (!P || P.busy) return false; return P.kind === 'x01' ? !P.m.over && !P.m.pending && P.m.players[P.m.cur.turn].kind !== 'bot' : !P.g.over && P.g.players[P.g.turn].kind !== 'bot'; },
+  human() { const P = this.play(); if (!P || P.busy) return false; return P.kind === 'x01' ? !P.m.over && !P.m.pending && P.m.players[P.m.cur.turn].kind !== 'bot' && !Net.wait() : !P.g.over && P.g.players[P.g.turn].kind !== 'bot'; },
   usable(r) { return !!(r.nums.length || r.darts.length || r.hits.length || r.undo || r.no || r.yes || r.bust || r.check || r.next || r.off || r.rest || r.ord != null || (r.odd && r.mult) || (r.open && this.mode() === 'smt')); },
   /* alts: [{ t: Text, c: Sicherheit 0–1 (0 = unbekannt) }], beste Vermutung zuerst */
   take(alts) {
@@ -2702,6 +2713,7 @@ const Voice = {
   bookX01(v) {
     const P = this.play(), m = P.m, c = m.cur, p = c.turn, rem = c.rem[p], out = m.cfg.outMode;
     const go = async () => {
+      if (P.net) { Net.dropDarts(); await submitVisitScore(v); return; }
       /* schon erfasste Einzeldarts (Kamera) werden durch die angesagte Summe ersetzt */
       const vd = c.vd, ld = c.ld[p], inn = c.innNow, n0 = X.leg(m).v.length;
       if (vd.length) { c.ld[p] -= vd.length; c.vd = []; c.innNow = c.inn[p]; }
@@ -3361,6 +3373,339 @@ function maxDblAttempts(rem, score, out = 'double', bust = false) {
   return 0;
 }
 
+/* ===== Online-Duell: zwei Geräte, ein Match =====
+   Verbindung direkt zwischen den Browsern (WebRTC); PeerJS vermittelt nur den Aufbau über den Raumcode.
+   Beide Seiten führen dasselbe Protokoll von Aktionen (Aufnahme, Dart, nächstes Leg) und rechnen den Stand selbst aus.
+   Der Gastgeber hat bei Abweichungen das letzte Wort und schickt dann sein ganzes Protokoll. */
+const Net = {
+  V: 1, AB: 'abcdefghjkmnpqrstuvwxyz23456789', KEY: /^(M|[SDT]([1-9]|1\d|20)|[SD]25)$/,
+  g: null, peer: null, conn: null, on: false, rx: 0, err: '', qr: '', timer: 0, dialT: 0, openT: 0, fails: 0, miss: 0, wl: null,
+  rnd(n) { const a = crypto.getRandomValues(new Uint8Array(n)); return [...a].map(x => this.AB[x % this.AB.length]).join(''); },
+  pid(code) { return 'oche-duell-' + code; },
+  url() { return Link.base() + '#duell-' + this.g.code; },
+  clean(n) { return String(n ?? '').replace(/[<>&]/g, '').trim().slice(0, 20) || 'Gegner'; },
+  hashCode() { const h = location.hash.slice(1).toLowerCase(); return /^duell-[a-z0-9]{6}$/.test(h) ? h.slice(6) : ''; },
+  me() { return this.g.role === 'host' ? 0 : 1; },
+  /* läuft gerade ein Online-Match auf dem Bildschirm? */
+  play() { const P = App.play; return !!(P && P.net && this.g && P.kind === 'x01'); },
+  wait() { return this.play() && (!this.on || App.play.m.cur.turn !== this.me()); },
+  head(log = this.g.log) { return log.length + ':' + (log.length ? log[log.length - 1].i : ''); },
+  save() { if (this.g && !this.g.gid) LS.set('net', this.g); else LS.del('net'); },
+
+  /* --- Raum öffnen, beitreten, verlassen --- */
+  host(rules) { this.stop(); this.g = { role: 'host', code: this.rnd(6), tok: '', name: '', rules, gid: '', log: [], t: Date.now() }; this.save(); this.up(); },
+  join(code) { this.stop(); this.g = { role: 'guest', code, tok: this.rnd(16), name: '', rules: null, gid: '', log: [], t: Date.now() }; this.save(); this.up(); },
+  stop(bye) {
+    if (bye) this.send({ t: 'bye' });
+    clearInterval(this.timer); this.timer = 0;
+    const p = this.peer, c = this.conn;
+    this.peer = this.conn = this.g = null; this.on = false; this.err = ''; this.qr = ''; this.fails = 0; this.miss = 0; this.dialT = 0;
+    LS.del('net');
+    const end = () => { try { if (c) c.close(); } catch (e) {} try { if (p) p.destroy(); } catch (e) {} };
+    if (bye && c) setTimeout(end, 400); else end();
+    try { if (this.wl) this.wl.release(); } catch (e) {} this.wl = null;
+  },
+  async up() {
+    const g = this.g; if (!g) return;
+    clearInterval(this.timer); this.timer = setInterval(() => this.tick(), 2000);
+    if (g.role === 'host' && !g.gid) qrLib().then(Q => { if (this.g !== g) return; const q = Q(0, 'M'); q.addData(this.url()); q.make(); this.qr = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); this.ui(); }).catch(() => {});
+    this.open();
+  },
+  async open() {
+    const g = this.g; if (!g || this.opening) return;
+    this.opening = true; this.openT = Date.now();
+    let P; try { P = await peerLib(); } catch (e) { this.err = 'Keine Internetverbindung. Oche versucht es weiter.'; this.ui(); return; } finally { this.opening = false; }
+    if (this.g !== g || (this.peer && !this.peer.destroyed)) return;
+    const o = window.OCHE_PEER || {}, peer = this.peer = g.role === 'host' ? new P(this.pid(g.code), o) : new P(o);
+    const mine = () => this.peer === peer;
+    peer.on('open', () => { if (!mine()) return; this.err = ''; this.ui(); if (g.role === 'guest') this.dial(); });
+    if (g.role === 'host') peer.on('connection', c => { if (mine()) this.wire(c); });
+    peer.on('error', e => {
+      if (!mine()) return;
+      const k = e && e.type;
+      if (k === 'peer-unavailable') { this.dialT = Date.now() - 7000; this.fails = 0; this.err = g.gid ? '' : 'Raum noch nicht gefunden. Stimmt der Code und hat dein Gegner Oche offen? Oche versucht es weiter.'; }
+      else if (k === 'unavailable-id') { /* eigene alte Anmeldung läuft noch aus */ this.peer = null; try { peer.destroy(); } catch (x) {} }
+      else if (k === 'browser-incompatible') this.err = 'Dieser Browser unterstützt keine Online-Duelle. Nimm Chrome, Edge oder Safari.';
+      else if (k !== 'webrtc') this.err = 'Der Verbindungsdienst ist gerade nicht erreichbar. Oche versucht es weiter.';
+      this.ui();
+    });
+  },
+  dial() {
+    if (!this.peer || this.peer.destroyed || this.peer.disconnected || !this.peer.open) return;
+    if (this.dialT && !this.on) { const old = this.dialC; if (old && !old.open) { this.fails++; try { old.close(); } catch (e) {} } }
+    this.dialT = Date.now();
+    if (this.fails >= 3) this.err = 'Die Geräte finden sich, aber die direkte Verbindung klappt nicht. Wechselt auf einer Seite das Netz (WLAN oder mobile Daten) oder schaltet ein VPN aus.';
+    this.ui();
+    const c = this.dialC = this.peer.connect(this.pid(this.g.code), { reliable: true });
+    if (c) this.wire(c);
+  },
+  wire(c) {
+    const g = this.g;
+    c.on('open', () => {
+      if (this.g !== g || g.role !== 'guest' || this.dialC !== c) return;
+      this.conn = c; this.rx = Date.now();
+      this.send({ t: 'hello', v: this.V, tok: g.tok, name: S.set.name, gid: g.gid, log: g.log, fin: !!g.fin, again: !!g.again });
+    });
+    c.on('data', d => {
+      if (this.g !== g) return;
+      let x; try { x = JSON.parse(d); } catch (e) { return; }
+      if (!x || typeof x !== 'object') return;
+      if (g.role === 'host' && this.conn !== c) { if (x.t === 'hello') this.hello(c, x); return; }
+      if (this.conn !== c) return;
+      this.rx = Date.now();
+      const f = this.IN[x.t]; if (f) f.call(this, x);
+    });
+    const end = () => { if (this.conn === c) this.lost(); };
+    c.on('close', end); c.on('error', end);
+  },
+  send(x) { const c = this.conn; try { if (c && c.open) c.send(JSON.stringify(x)); } catch (e) {} },
+  lost() {
+    const c = this.conn, was = this.on; this.conn = null; this.on = false; this.dialT = 0; this.miss = 0;
+    try { if (c) c.close(); } catch (e) {}
+    if (was) { toast('Verbindung zu ' + this.g.name + ' unterbrochen', 'warn'); this.ui(); }
+  },
+  up1() { if (!this.on) { this.on = true; this.err = ''; this.fails = 0; } },
+  tick() {
+    const g = this.g, now = Date.now(); if (!g) return;
+    if (this.conn && now - this.rx > 14000) this.lost();
+    if (this.conn && now - (this.px || 0) > 3500) { this.px = now; this.send({ t: 'ping', h: this.head(), gid: g.gid }); }
+    const p = this.peer;
+    if (!p || p.destroyed) { if (now - this.openT > 3000) this.open(); return; }
+    if (p.disconnected) { if (now - this.openT > 3000) { this.openT = now; try { p.reconnect(); } catch (e) { this.peer = null; } } return; }
+    if (g.role === 'guest' && !this.conn && now - this.dialT > 10000) this.dial();
+  },
+
+  /* --- Nachrichten --- */
+  hello(c, x) {
+    const g = this.g, no = t => { try { c.send(JSON.stringify({ t })); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 1500); };
+    if (x.v !== this.V) return no('old');
+    if (typeof x.tok !== 'string' || x.tok.length < 8 || (g.tok && g.tok !== x.tok)) return no('full');
+    const old = this.conn; this.conn = c; this.rx = Date.now(); if (old) try { old.close(); } catch (e) {}
+    g.tok = x.tok; g.name = this.clean(x.name); this.up1();
+    if (!g.gid) return this.newGame(g.rules.first === 'random' ? Math.round(Math.random()) : g.rules.first === 'opp' ? 1 : 0);
+    /* Aktionen nachholen, die beim Abbruch unterwegs waren */
+    if (x.gid === g.gid && Array.isArray(x.log) && x.log.length > g.log.length && this.play() && g.log.every((a, i) => x.log[i] && x.log[i].i === a.i))
+      for (const a of x.log.slice(g.log.length)) if (!this.take(a)) break;
+    if (x.gid === g.gid) { if (x.fin) g.pfin = true; if (x.again) this.IN.again.call(this); }
+    this.sync(); this.ui(); toast(g.name + ' ist verbunden', 'ok');
+  },
+  sync() { const g = this.g; if (g.gid) this.send({ t: 'sync', gid: g.gid, t0: g.t0, rules: g.rules, first: g.first, name: S.set.name, guest: g.name, log: g.log, fin: !!g.fin, again: !!g.again }); },
+  IN: {
+    full() { this.stop(); modal({ title: 'Raum ist voll', html: '<p>In diesem Raum spielen schon zwei. Lass dir einen neuen Code geben.</p>' }); if (App.play && App.play.net) { App.play = null; S.cur = null; saveCurrent(); } render(); },
+    old() { this.stop(); modal({ title: 'Verschiedene Oche-Versionen', html: '<p>Bitte ladet beide die Seite neu und versucht es noch einmal.</p>' }); if (App.play && App.play.net) App.play = null; render(); },
+    ping(x) { this.send({ t: 'pong', h: this.head(), gid: this.g.gid }); this.check(x); },
+    pong(x) { this.check(x); },
+    need() { if (this.g.role === 'host') this.sync(); },
+    do(x) {
+      const g = this.g, a = x.a;
+      if (x.gid !== g.gid || !this.play()) return;
+      if (x.base !== this.head() || !this.take(a)) this.fix();
+    },
+    undo(x) {
+      const g = this.g, peer = 1 - this.me();
+      if (x.gid !== g.gid || !this.play()) return;
+      const n = this.undoTo(peer);
+      if (x.base !== this.head() || n < 0) return this.fix();
+      g.log = g.log.slice(0, n); this.rebuild(); toast(g.name + ' nimmt die letzte Eingabe zurück');
+    },
+    sync(x) {
+      const g = this.g; if (g.role !== 'guest') return;
+      const r = this.rules(x.rules);
+      if (!r || !/^g[a-z0-9]{6,30}$/.test(x.gid) || !Array.isArray(x.log) || x.log.length > 20000) return;
+      const first = x.first === 1 ? 1 : 0;
+      g.name = this.clean(x.name); this.up1();
+      if (x.gid !== g.gid) {
+        Object.assign(g, { gid: x.gid, rules: r, first, t0: +x.t0 || Date.now(), log: [], fin: false, pfin: false, again: false, pagain: false });
+        this.begin();
+      }
+      if (x.fin) g.pfin = true;
+      if (x.again) this.IN.again.call(this);
+      if (this.play() && !g.fin && this.head(x.log) !== this.head()) {
+        const keep = g.log; g.log = []; const m = this.make();
+        for (const a of x.log) { if (!this.apply(m, a)) { g.log = keep; return; } g.log.push(this.strip(a)); }
+        this.rebuild();
+      }
+      this.ui();
+    },
+    fin() { this.g.pfin = true; if (this.play()) this.undoFlag(); },
+    again() {
+      const g = this.g; if (!g || g.pagain) return; g.pagain = true;
+      if (g.again && g.role === 'host') return this.newGame(1 - g.first);
+      if (!g.again) toast(g.name + ' möchte Revanche', 'ok');
+      this.ui();
+    },
+    bye() {
+      const g = this.g, P = App.play, n = g.name;
+      if (P && P.net && (P.kind === 'x01sum' || P.m.over)) { this.stop(); g.gone = true; P.gone = true; toast(n + ' hat das Duell verlassen'); if (P.kind === 'x01sum') render(); return; }
+      this.stop(); if (!P || !P.net) { render(); return; }
+      P.token++; closeOverlay(); $$('#modal-root .mwrap').forEach(e => e.close && e.close(null));
+      App.play = null; S.cur = null; saveCurrent(); go('start');
+      modal({ title: 'Duell beendet', html: `<p>${esc(n)} hat das Spiel abgebrochen. Es wird nicht gewertet.</p>` });
+    }
+  },
+  /* Lebenszeichen vergleichen: weichen die Stände zweimal hintereinander ab, gleicht der Gastgeber ab */
+  check(x) {
+    const g = this.g; if (g.role !== 'host' || !g.gid || g.fin) return;
+    if (x.gid === g.gid && x.h === this.head()) { this.miss = 0; return; }
+    if (++this.miss >= 2) { this.miss = 0; this.sync(); }
+  },
+  fix() { if (this.g.role === 'host') this.sync(); else this.send({ t: 'need' }); },
+
+  /* --- Spielstand aus dem Protokoll --- */
+  rules(r) {
+    const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+    if (!r || !int(r.start, 2, 9999) || !['straight', 'double'].includes(r.inMode) || !['double', 'master', 'straight'].includes(r.outMode) || !['legs', 'sets'].includes(r.format) || !int(r.legs, 1, 21) || !int(r.sets, 1, 13) || !int(r.legsPerSet, 1, 9)) return null;
+    return { start: r.start, inMode: r.inMode, outMode: r.outMode, format: r.format, bestOf: !!r.bestOf, legs: r.legs, sets: r.sets, legsPerSet: r.legsPerSet, first: r.first };
+  },
+  make() {
+    const g = this.g, r = g.rules, me = { kind: 'me', name: S.set.name, pid: g.pid }, op = { kind: 'net', name: g.name };
+    const m = X.create({ mode: 'x01', start: r.start, inMode: r.inMode, outMode: r.outMode, format: r.format, bestOf: r.bestOf, legs: r.legs, sets: r.sets, legsPerSet: r.legsPerSet, handicap: false, starter: g.first, input: (App.play && App.play.net && App.play.m.cfg.input) || S.set.input, players: g.role === 'host' ? [me, op] : [op, me] });
+    m.id = g.gid + (g.role === 'guest' ? 'b' : ''); m.t0 = g.t0; m.net = 1;
+    return m;
+  },
+  strip(a) { const o = { i: a.i, p: a.p, k: a.k }; if (a.k === 'd') { o.f = a.f; if (a.x != null) { o.x = a.x; o.y = a.y; } } else if (a.k === 'v') Object.assign(o, { s: a.s, n: a.n, d: a.d, b: a.b ? 1 : 0, c: a.c ? 1 : 0 }); else o.l = a.l; return o; },
+  /* Prüft eine Aktion und wendet sie an. Ungültiges (falscher Spieler, unmöglicher Score) wird abgelehnt. */
+  apply(m, a) {
+    if (!a || typeof a.i !== 'string' || a.i.length > 12 || (a.p !== 0 && a.p !== 1)) return '';
+    if (a.k === 'n') { if (!m.pending || m.over || a.l !== m.legs.length) return ''; X.next(m); return 'next'; }
+    const c = m.cur, rem = c.rem[c.turn], out = m.cfg.outMode, int = (v, x, y) => Number.isInteger(v) && v >= x && v <= y;
+    if (m.pending || m.over || a.p !== c.turn) return '';
+    if (a.k === 'd') {
+      if (typeof a.f !== 'string' || !this.KEY.test(a.f)) return '';
+      const ok = [a.x, a.y].every(v => typeof v === 'number' && Math.abs(v) < 400);
+      if (a.x != null && !ok) return '';
+      return X.dart(m, a.f, ok ? { x: a.x, y: a.y } : null);
+    }
+    if (a.k !== 'v' || c.vd.length || !int(a.s, 0, 180) || IMPOSSIBLE.has(a.s) || !int(a.n, 1, 3) || !int(a.d, 0, 3)) return '';
+    const over = a.s > 0 && X.isBust(rem, a.s, null, out);
+    if (a.b ? !(over || a.s === rem) : over || (!!a.c !== (a.s === rem))) return '';
+    X.visit(m, a.s, { n: a.n, d: a.d, bust: !!a.b, co: !!a.c });
+    return 'visit';
+  },
+  begin() {
+    const g = this.g;
+    g.pid = S.set.active; this.save(); Cam.reset();
+    if (!(App.play && App.play.net)) $$('#modal-root .mwrap').forEach(e => e.close && e.close(null));
+    if (App.play) App.play.token++;
+    closeOverlay(); App.play = null;
+    App.play = { kind: 'x01', net: true, m: this.make(), undo: [], input: '', mult: 1, token: 0, busy: false, bots: {} };
+    persistPlay(); render(); this.wake();
+    Caller.gameOn(App.play.m, true);
+    toast(App.play.m.cur.turn === this.me() ? 'Du beginnst' : g.name + ' beginnt', 'ok');
+  },
+  newGame(first) { const g = this.g; Object.assign(g, { gid: newId(), t0: Date.now(), first, log: [], fin: false, pfin: false, again: false, pagain: false }); this.begin(); this.sync(); this.ui(); },
+  rebuild() {
+    const g = this.g, P = App.play, m = this.make();
+    for (const a of g.log) this.apply(m, a);
+    P.m = m; P.token++; P.input = ''; P.mult = 1; closeOverlay(); this.undoFlag(); persistPlay(); renderX01();
+    if (m.pending) legEnd();
+  },
+  /* eigene Aktion: ist lokal schon ausgeführt, jetzt merken und senden */
+  push(a) {
+    if (!this.play()) return;
+    a.i = this.rnd(5); a.p = this.me(); a = this.strip(a);
+    const base = this.head(); this.g.log.push(a); this.undoFlag();
+    this.send({ t: 'do', gid: this.g.gid, base, a });
+  },
+  /* Aktion des Gegners: prüfen, anwenden, zeigen */
+  take(a) {
+    const P = App.play, m = P.m;
+    if (!a || a.p !== 1 - this.me()) return false;
+    const r = this.apply(m, a); if (!r) return false;
+    this.g.log.push(this.strip(a)); this.undoFlag();
+    if (r === 'next') { closeOverlay(); Caller.gameOn(m, false); }
+    else { if (a.k === 'd') SFX.dart(); if (r !== 'dart') afterVisitFx(m); }
+    persistPlay(); renderX01();
+    if (m.pending) legEnd();
+    return true;
+  },
+  /* Jeder darf nur seine eigene letzte Eingabe zurücknehmen, solange der andere noch nicht geworfen hat */
+  undoTo(p) {
+    const g = this.g; if (g.fin || g.pfin) return -1;
+    let n = g.log.length; while (n && g.log[n - 1].k === 'n') n--;
+    return n && g.log[n - 1].p === p ? n - 1 : -1;
+  },
+  undoFlag() { if (App.play) App.play.undo = this.undoTo(this.me()) >= 0 ? [1] : []; },
+  undo() {
+    if (!this.on) { toast('Erst wenn die Verbindung wieder steht', 'warn'); return; }
+    const n = this.undoTo(this.me());
+    if (n < 0) { toast(this.g.fin || this.g.pfin ? 'Das Match ist schon gewertet' : 'Du kannst nur deine eigene letzte Eingabe zurücknehmen'); return; }
+    this.send({ t: 'undo', gid: this.g.gid, base: this.head() });
+    this.g.log = this.g.log.slice(0, n); this.rebuild();
+  },
+  /* angefangene Einzeldarts verwerfen (Audio-Modus ersetzt sie durch die Summe) */
+  dropDarts() { while (this.play() && this.on && App.play.m.cur.vd.length && !this.wait() && this.undoTo(this.me()) >= 0) this.undo(); },
+  blocked() {
+    if (!this.play()) return false;
+    if (!this.on) { toast('Verbindung wird wiederhergestellt …', 'warn'); return true; }
+    if (App.play.m.cur.turn !== this.me()) { toast(this.g.name + ' ist dran'); return true; }
+    return false;
+  },
+  finished() { this.g.fin = true; this.send({ t: 'fin' }); },
+  again() { const g = this.g; if (!g || !this.on || g.again) return; g.again = true; this.send({ t: 'again' }); if (g.pagain && g.role === 'host') return this.newGame(1 - g.first); render(); },
+  resume(c) { this.stop(); this.g = c.net; this.g.paused = false; App.play = { kind: 'x01', net: true, m: c.m, undo: [], input: '', mult: 1, token: 0, busy: false, bots: {} }; this.undoFlag(); persistPlay(); render(); this.up(); this.wake(); if (c.m.pending) legEnd(); },
+  async wake() { try { if (this.g && this.g.gid && !document.hidden && navigator.wakeLock && !(this.wl && !this.wl.released)) this.wl = await navigator.wakeLock.request('screen'); } catch (e) {} },
+  /* nach dem Aufwecken des Handys sofort neu verbinden statt auf den nächsten Takt zu warten */
+  nudge() { if (!this.g || document.hidden) return; this.openT = 0; if (this.conn && Date.now() - this.rx > 6000) { this.lost(); } this.tick(); this.wake(); },
+
+  /* --- Anzeige --- */
+  ui() {
+    const P = App.play;
+    if (P && P.net) { if (P.kind === 'x01') renderX01(); else render(); return; }
+    const el = $('#netlobby'); if (el && this.g) el.innerHTML = this.lobbyHTML();
+  },
+  badge() { return `<i class="netst ${this.on ? 'on' : ''}"></i>${this.on ? '' : 'Verbinde neu … · '}`; },
+  panel(m) {
+    if (!this.on) return `<div class="botp"><div class="botava">${icon('globe')}</div><div><b>Verbindung unterbrochen</b><div class="muted">${esc(this.err || `Oche verbindet dich wieder mit ${this.g.name}. Der Spielstand bleibt erhalten.`)}</div></div></div>`;
+    const l = m.cur.last;
+    return `<div class="botp"><div class="botava">${icon('user')}</div><div><b>${esc(this.g.name)}</b> wirft …<div class="muted">${l && l.p === this.me() ? `Deine Aufnahme: ${l.b ? 'Bust' : l.s}` : 'Gleich bist du dran'}</div></div></div>`;
+  },
+  lobbyHTML() {
+    const g = this.g, err = this.err ? `<p class="neterr" role="status">${esc(this.err)}</p>` : '', cancel = `<button class="btn ghost" data-act="netstop">Abbrechen</button>`;
+    if (g.role === 'guest') return `<h3>Raum ${esc(g.code.toUpperCase())}</h3><p class="netwait"><i class="netst"></i>Verbinde mit deinem Gegner …</p>${err}<div class="row gap wrap">${cancel}</div>`;
+    return `<h3>Dein Raum ist offen</h3><p class="muted">Schick deinem Gegner den Link oder den Code. Das Match startet von selbst, sobald er beitritt.</p>
+      <div class="netcode" aria-label="Raumcode">${esc(g.code.toUpperCase())}</div>
+      <div class="row gap wrap">${navigator.share ? `<button class="btn primary" data-act="netshare">${icon('upload')} Link teilen</button>` : ''}<button class="btn ${navigator.share ? '' : 'primary'}" data-act="netcopy">${icon('copy')} Link kopieren</button>${cancel}</div>
+      <p class="netwait"><i class="netst ${this.peer && this.peer.open ? 'on' : ''}"></i>${this.peer && this.peer.open ? 'Warte auf deinen Gegner …' : 'Raum wird geöffnet …'}</p>${err}
+      ${this.qr ? `<div class="camqr">${this.qr}<span>Oder mit dem Handy scannen.<br><small>${esc(formatTxt(Object.assign({ players: [1, 2] }, g.rules)))} · ${g.rules.start}</small></span></div>` : ''}`;
+  }
+};
+document.addEventListener('visibilitychange', () => Net.nudge());
+addEventListener('online', () => Net.nudge());
+addEventListener('pageshow', () => Net.nudge());
+
+function viewOnline() {
+  const head = `<section class="phead"><h1>Online-Duell</h1><p class="lead">Spiel X01 gegen einen Freund, jeder am eigenen Board und am eigenen Gerät. Beide öffnen dieselbe Webadresse, ein Konto braucht ihr nicht.</p></section>`;
+  if (ARTIFACT) return head + `<section class="card"><h3>Nur auf der Website</h3><p>In der Claude-Ansicht sind Verbindungen zu anderen Geräten gesperrt. Öffnet beide die Website, dort geht es.</p><a class="btn primary" href="${OCHE_URL}#online" target="_blank" rel="noopener">Website öffnen</a></section>`;
+  if (Net.g) return head + `<section class="card netcard" id="netlobby">${Net.lobbyHTML()}</section>`;
+  const c = S.set.x01, code = Net.hashCode();
+  const chips = (key, opts, cur) => `<div class="chips">${opts.map(([v, l]) => `<button class="chip ${String(cur) === String(v) ? 'on' : ''}" data-act="xset" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const step = (key, v, l) => `<div class="stepper"><span>${l}</span><button data-act="xstep" data-k="${key}" data-v="-1" aria-label="weniger">−</button><b>${v}</b><button data-act="xstep" data-k="${key}" data-v="1" aria-label="mehr">+</button></div>`;
+  const name = prof().setup ? '' : `<section class="card"><label class="fld"><span>Dein Name</span><input type="text" id="netname" maxlength="20" placeholder="z. B. Alex" autocomplete="off"></label></section>`;
+  const join = `<section class="card"><h3>${code ? 'Du wurdest herausgefordert' : 'Raum beitreten'}</h3><label class="fld"><span>Raumcode</span><input type="text" id="netcode" class="netin" maxlength="6" value="${esc(code.toUpperCase())}" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="btn primary lg" data-act="netjoin">${icon('play')} Beitreten</button></section>`;
+  const host = `<section class="card"><h3>Raum erstellen</h3>
+      <div class="lbl">Startpunkte</div>${chips('start', [[301, '301'], [501, '501'], [701, '701'], [1001, '1001']], c.start)}
+      <div class="two"><div><div class="lbl">Check-In</div>${chips('inMode', [['straight', 'Straight'], ['double', 'Double']], c.inMode)}</div>
+      <div><div class="lbl">Check-Out</div>${chips('outMode', [['double', 'Double'], ['master', 'Master'], ['straight', 'Straight']], c.outMode)}</div></div>
+      <div class="two"><div><div class="lbl">Format</div>${chips('format', [['legs', 'Legs'], ['sets', 'Sets']], c.format)}</div><div><div class="lbl">Modus</div>${chips('bestOf', [[false, 'First to'], [true, 'Best of']], c.bestOf)}</div></div>
+      <div class="steps2">${c.format === 'sets' ? step('sets', c.sets, 'Sets') + step('legsPerSet', c.legsPerSet, 'Legs pro Set') : step('legs', c.legs, 'Legs')}</div>
+      <div class="lbl">Wer beginnt</div>${chips('starter', [['me', 'Ich'], ['opp', 'Gegner'], ['random', 'Zufall']], c.starter)}
+      <button class="btn ${code ? '' : 'primary'} lg" data-act="nethost">${icon('plus')} Raum erstellen</button></section>`;
+  return `${head}${name}<div class="setup">${code ? join + host : host + join}</div>`;
+}
+function netAgainBtn(P) {
+  const g = Net.g;
+  if (P.gone || !g) return '<button class="btn" disabled>Gegner hat verlassen</button>';
+  if (!Net.on) return '<button class="btn" disabled>Verbinde neu …</button>';
+  if (g.again) return `<button class="btn" disabled>Warte auf ${esc(g.name)} …</button>`;
+  return `<button class="btn primary" data-act="netagain">${icon('play')} ${g.pagain ? 'Revanche annehmen' : 'Revanche'}</button>`;
+}
+function netName() {
+  const el = $('#netname'); if (!el) return true;
+  const n = Net.clean(el.value); if (!el.value.trim()) { toast('Bitte gib deinen Namen ein', 'warn'); el.focus(); return false; }
+  const p = prof(); p.name = n; p.setup = 1; setFromProfile(); saveSettings(); return true;
+}
+
 /* ===== Laufendes X01-Spiel: Steuerung ===== */
 function startX01(cfg) {
   Cam.reset();
@@ -3376,7 +3721,7 @@ function startX01(cfg) {
 function persistPlay() {
   const P = App.play;
   if (!P) { S.cur = null; saveCurrent(); return; }
-  if (P.kind === 'x01') S.cur = { kind: 'x01', m: P.m, undo: P.undo.slice(-25) };
+  if (P.kind === 'x01') S.cur = P.net ? { kind: 'x01', m: P.m, undo: [], net: Net.g } : { kind: 'x01', m: P.m, undo: P.undo.slice(-25) };
   else if (P.kind === 'tg') S.cur = { kind: 'tg', g: P.g, undo: P.undo.slice(-25) };
   else return;
   saveCurrent();
@@ -3384,6 +3729,7 @@ function persistPlay() {
 function resumePlay() {
   Cam.reset();
   const c = S.cur; if (!c) return;
+  if (c.net) { Net.resume(c); return; }
   if (c.kind === 'x01' && S.set.cam && S.set.camAuto && Auto.ready()) c.m.cfg.input = 'darts';
   if (c.kind === 'x01') {
     App.play = { kind: 'x01', m: c.m, undo: c.undo || [], input: '', mult: 1, token: 0, busy: false, bots: {} };
@@ -3391,12 +3737,12 @@ function resumePlay() {
     render(); maybeBot();
   } else if (c.kind === 'tg') { resumeTG(c); }
 }
-function pushUndo() { const P = App.play; P.undo.push(JSON.stringify(P.kind === 'x01' ? P.m : P.g)); if (P.undo.length > 60) P.undo.shift(); }
-function curIsBot() { const P = App.play; return P && P.kind === 'x01' && !P.m.over && !P.m.pending && P.m.players[P.m.cur.turn].kind === 'bot'; }
+function pushUndo() { const P = App.play; if (P.net) return; P.undo.push(JSON.stringify(P.kind === 'x01' ? P.m : P.g)); if (P.undo.length > 60) P.undo.shift(); }
+function curIsBot() { const P = App.play; return P && P.kind === 'x01' && !P.m.over && !P.m.pending && (P.m.players[P.m.cur.turn].kind === 'bot' || Net.wait()); }
 
 async function maybeBot() {
   const P = App.play;
-  if (!curIsBot() || P.busy) return;
+  if (!curIsBot() || P.net || P.busy) return;
   P.busy = true;
   const token = ++P.token, m = P.m;
   const p = m.cur.turn, bot = P.bots[p] || (P.bots[p] = makeBot(m.players[p]));
@@ -3426,8 +3772,8 @@ async function maybeBot() {
 }
 function afterVisitFx(m) {
   const l = m.cur.last; if (!l) return;
-  if (m.players[l.p].kind !== 'bot') Voice.booked(l.b ? 'Bust' : l.s);
-  Cam.mark(camLabel(m.players[l.p].name, l.b ? 'Bust' : String(l.s), l.darts.map(d => d.k)));
+  if (m.players[l.p].kind !== 'bot' && m.players[l.p].kind !== 'net') Voice.booked(l.b ? 'Bust' : l.s);
+  Cam.mark(m.players[l.p].kind === 'net' ? null : camLabel(m.players[l.p].name, l.b ? 'Bust' : String(l.s), l.darts.map(d => d.k)));
   if (l.b) { SFX.bust(); callScore(0, true); }
   else if (m.pending && X.leg(m).w === l.p) { SFX.leg(); }
   else { SFX.score(l.s); callScore(l.s); }
@@ -3443,7 +3789,8 @@ function celebrate(txt) {
 /* Eingabe als Summe */
 async function submitVisitScore(score) {
   const P = App.play, m = P.m, c = m.cur, p = c.turn, out = m.cfg.outMode;
-  if (P.busy || m.pending || m.over) return;
+  if (P.busy || m.pending || m.over || Net.blocked()) return;
+  if (P.net && c.vd.length) { toast('Erst die angefangene Aufnahme beenden oder zurücknehmen', 'warn'); return; }
   if (!(score >= 0 && score <= 180) || IMPOSSIBLE.has(score) || score !== Math.floor(score)) { toast(score + ' ist mit drei Darts nicht möglich', 'warn'); shake(); return; }
   const rem = c.rem[p];
   let bust = score > 0 && X.isBust(rem, score, null, out);
@@ -3465,9 +3812,11 @@ async function submitVisitScore(score) {
       d = +r;
     } else if (S.set.askDbl === 'never') d = Math.min(mx, oneDartFinish(rem, out) ? 3 : 1);
   }
+  if (P.net && (App.play !== P || P.m !== m || m.cur !== c || c.turn !== p || Net.blocked())) return; /* Stand hat sich während der Rückfrage geändert */
   if (bust && score > rem) toast('Überworfen – Bust!', 'warn');
   pushUndo();
   X.visit(m, score, { n, d, bust, co });
+  Net.push({ k: 'v', s: score, n, d, b: bust, c: co });
   P.input = '';
   afterVisitFx(m);
   persistPlay();
@@ -3501,9 +3850,10 @@ async function askCheckout(rem, md, out) {
 /* Eingabe Einzeldarts */
 function submitDart(k, pos) {
   const P = App.play, m = P.m;
-  if (P.busy || m.pending || m.over) return;
+  if (P.busy || m.pending || m.over || Net.blocked()) return;
   pushUndo();
   const res = X.dart(m, k, pos);
+  Net.push({ k: 'd', f: k, x: pos ? pos.x : null, y: pos ? pos.y : null });
   SFX.dart();
   P.mult = 1;
   if (res !== 'dart') { afterVisitFx(m); }
@@ -3513,6 +3863,7 @@ function submitDart(k, pos) {
 }
 function undoX01() {
   const P = App.play;
+  if (P.net) return Net.undo();
   if (!P.undo.length) { toast('Nichts zum Rückgängigmachen'); return; }
   P.token++; P.busy = false;
   P.m = JSON.parse(P.undo.pop());
@@ -3554,7 +3905,8 @@ function finishX01() {
     addGame(r);
     if (i === me) rec = r;
   });
-  App.play = { kind: 'x01sum', m, rec };
+  if (P.net && Net.g) Net.finished();
+  App.play = { kind: 'x01sum', m, rec, net: P.net, gone: P.gone };
   S.cur = null; saveCurrent();
   render();
 }
@@ -3607,14 +3959,14 @@ function renderX01() {
       <div class="pc-rem">${live}</div>
       <div class="pc-co">${route ? route.map(k => `<span class="rk">${segLabel(k)}</span>`).join('') : (live <= 170 && live > 1 && cfg.outMode !== 'straight' && !minDarts(live, cfg.outMode) ? '<span class="muted">kein Finish</span>' : '')}</div>
       <div class="pc-meta"><span>Ø <b>${fmt(st.avg, 1)}</b></span><span>Darts <b>${c.ld[i]}</b></span><span>Zuletzt <b>${last ? (last.b ? 'Bust' : last.s) : '–'}</b></span></div>
-      ${act && (pl.kind === 'bot' || cfg.input === 'darts') ? `<div class="vslots">${[0, 1, 2].map(k => `<span class="${c.vd[k] ? 'f' : ''}">${c.vd[k] ? segLabel(c.vd[k].k) : ''}</span>`).join('')}<b>${sum(c.vd.map(d => d.cv))}</b></div>` : ''}
+      ${act && (pl.kind === 'bot' || cfg.input === 'darts' || c.vd.length) ? `<div class="vslots">${[0, 1, 2].map(k => `<span class="${c.vd[k] ? 'f' : ''}">${c.vd[k] ? segLabel(c.vd[k].k) : ''}</span>`).join('')}<b>${sum(c.vd.map(d => d.cv))}</b></div>` : ''}
     </article>`;
   }).join('');
   const lastDarts = (c.vd.length ? c.vd : (c.last ? c.last.darts : [])).filter(d => d.x != null);
   const boardInput = human && !Voice.on && cfg.input === 'darts' && S.set.padStyle === 'board';
   paintPlay(host, `<header class="ptop">
       <button class="iconbtn" data-act="quit" aria-label="Spiel beenden">${icon('x')}</button>
-      <div class="pinfo"><b>${esc(head)}</b><span>${esc(setInfo)}</span></div>
+      <div class="pinfo"><b>${esc(head)}</b><span>${P.net ? Net.badge() : ''}${esc(setInfo)}</span></div>
       ${camBtn()}${Voice.btn()}<button class="iconbtn" data-act="mstats" aria-label="Live-Statistik">${icon('chart')}</button>
       <button class="iconbtn" data-act="undo" aria-label="Rückgängig">${icon('undo')}</button>
     </header>
@@ -3653,6 +4005,7 @@ function dartPad(boardMode) {
 }
 function botPanel(m) {
   if (m.pending) return `<div class="botp"><p class="muted">Leg beendet</p></div>`;
+  if (Net.play()) return Net.panel(m);
   const pl = m.players[m.cur.turn];
   return `<div class="botp"><div class="botava">${icon('bot')}</div><div><b>${esc(pl.name)}</b> wirft …<div class="muted">Ø-Ziel ${Math.round(pl.avg)} · Undo stoppt den Bot</div></div></div>`;
 }
@@ -3700,7 +4053,7 @@ function renderX01Summary() {
     <section class="card"><h3>${m.n === 2 && !trainer ? 'Statistik-Vergleich' : 'Statistik'}</h3>${duel}</section>
     <section class="card"><h3>Aufnahmen im Verlauf</h3><p class="muted">Punkte je Aufnahme über das ganze Match</p><div id="sumchart" class="chartbox"></div>${m.n > 1 ? `<div class="legend">${m.players.map((pl, i) => `<span><i class="ln" style="background:${['var(--s1)', 'var(--s2)', 'var(--s3)', '#9887ef'][i]}"></i>${esc(pl.name)}</span>`).join('')}</div>` : ''}</section>
     ${trainer ? `<section class="card"><h3>Runden</h3><div class="trlist">${m.train.map(t => `<span class="${t.ok ? 'ok' : 'no'}">${t.s}<small>${t.ok ? t.d + ' D' : '✕'}</small></span>`).join('')}</div></section>` : ''}
-    <div class="row gap wrap center"><button class="btn primary" data-act="rematch">${icon('play')} Revanche / Nochmal</button><button class="btn" data-act="go" data-v="statistik">${icon('chart')} Statistik</button><button class="btn ghost" data-act="home">Zur Startseite</button></div>
+    <div class="row gap wrap center">${P.net ? netAgainBtn(P) : `<button class="btn primary" data-act="rematch">${icon('play')} Revanche / Nochmal</button>`}<button class="btn" data-act="go" data-v="statistik">${icon('chart')} Statistik</button><button class="btn ghost" data-act="home">Zur Startseite</button></div>
   </div>`;
   const colors = ['var(--s1)', 'var(--s2)', 'var(--s3)', '#9887ef'];
   lineChart($('#sumchart'), {
@@ -4232,10 +4585,11 @@ function genDemo() {
 /* ===== Startseite ===== */
 function viewStart() {
   const xs = S.games.filter(g => g.type === 'x01' && g.st && g.st.darts);
-  const cont = S.cur ? `<section class="cont"><div>${icon('play')}<div><b>Laufendes Spiel</b><span>${S.cur.kind === 'x01' ? esc(formatTxt(S.cur.m.cfg)) : esc((TG[S.cur.g.type] || {}).name || 'Training')}</span></div></div><div class="row gap"><button class="btn ghost" data-act="discard">Verwerfen</button><button class="btn primary" data-act="resume">Fortsetzen</button></div></section>` : '';
+  const cont = S.cur ? `<section class="cont"><div>${icon('play')}<div><b>${S.cur.net ? 'Online-Duell gegen ' + esc(S.cur.net.name) : 'Laufendes Spiel'}</b><span>${S.cur.kind === 'x01' ? esc(formatTxt(S.cur.m.cfg)) : esc((TG[S.cur.g.type] || {}).name || 'Training')}</span></div></div><div class="row gap"><button class="btn ghost" data-act="discard">Verwerfen</button><button class="btn primary" data-act="resume">Fortsetzen</button></div></section>` : '';
   const qs = `<div class="qs">
       <button class="btn primary lg" data-act="quick501">${icon('bot')} 501 gegen ${esc(botById(S.set.x01.opps.find(o => o.kind === 'bot')?.bot || 'b55').name)}</button>
       <button class="btn lg" data-act="go" data-v="x01">${icon('target')} Match einrichten</button>
+      <button class="btn lg" data-act="go" data-v="online">${icon('globe')} Online gegen Freund</button>
       <button class="btn lg" data-act="tgsetup" data-v="bobs27">${icon('dumbbell')} Bob's 27</button>
       <button class="btn lg" data-act="tgsetup" data-v="checkout">${icon('flame')} Checkout-Training</button></div>`;
   if (!prof().setup) return cont + onboardingHTML();
@@ -4295,7 +4649,7 @@ function viewX01() {
   return `<section class="phead"><h1>X01-Match</h1><p class="lead">Zähler für 301, 501, 701 und mehr – gegen den Dartbot, gegen Freunde oder solo. Mit Legs und Sets, Checkout-Hilfe und vollständiger Statistik.</p></section>
   <div class="setup">
     <section class="card"><h3>Spieler</h3><div class="plist">${players}</div>
-      <div class="row gap wrap">${n < 4 ? `<button class="btn" data-act="oppadd" data-v="bot">${icon('plus')} Dartbot</button><button class="btn" data-act="oppadd" data-v="human">${icon('plus')} Mitspieler</button>` : '<span class="muted">Maximal 4 Spieler</span>'}<button class="btn ghost" data-act="go" data-v="dartbot">${icon('bot')} Bots verwalten</button></div>
+      <div class="row gap wrap">${n < 4 ? `<button class="btn" data-act="oppadd" data-v="bot">${icon('plus')} Dartbot</button><button class="btn" data-act="oppadd" data-v="human">${icon('plus')} Mitspieler</button>` : '<span class="muted">Maximal 4 Spieler</span>'}<button class="btn ghost" data-act="go" data-v="dartbot">${icon('bot')} Bots verwalten</button><button class="btn ghost" data-act="go" data-v="online">${icon('globe')} Online-Duell</button></div>
       <div class="lbl">Wer beginnt</div>${chips('starter', starterOpts, c.starter)}
       <label class="tog"><input type="checkbox" id="x-hc" data-ch="handicap" ${c.handicap ? 'checked' : ''}><span>Handicap: eigene Startpunkte je Spieler</span></label>
     </section>
@@ -5099,12 +5453,12 @@ const areaSwitch = a => `<a href="#start" class="${a === 'scorer' ? 'on' : ''}" 
 /* ===== App-Zustand, Navigation, Aktionen ===== */
 const App = { play: null, sf: null, botLab: null, histN: 15, desk: null, lastView: null };
 const VIEWS = {
-  start: [viewStart, 'Start', 'home'], x01: [viewX01, 'X01', 'target'], training: [viewTraining, 'Training', 'dumbbell'],
+  start: [viewStart, 'Start', 'home'], x01: [viewX01, 'X01', 'target'], online: [viewOnline, 'Online', 'globe'], training: [viewTraining, 'Training', 'dumbbell'],
   dartbot: [viewBot, 'Dartbot', 'bot'], statistik: [viewStats, 'Statistik', 'chart'], einstellungen: [viewSettings, 'Einstellungen', 'gear'],
   journal: [viewJournal, 'Übersicht', 'home'], turnierbaum: [viewBaum, 'Turnierbaum', 'tree'], spielplan: [viewSpiele, 'Spielplan', 'list'],
   spieler: [viewSpieler, 'Spieler', 'user'], rangliste: [viewRangliste, 'Rangliste', 'chart'], kalender: [viewKalender, 'Kalender', 'cal']
 };
-const curView = () => { const h = location.hash.slice(1); return VIEWS[h] ? h : 'start'; };
+const curView = () => { const h = location.hash.slice(1); return Net.hashCode() ? 'online' : VIEWS[h] ? h : 'start'; };
 function go(v) { App.play = null; if (location.hash.slice(1) !== v) location.hash = v; else render(); }
 function render() {
   resetCharts(); tip.hide();
@@ -5119,6 +5473,7 @@ function render() {
   }
   document.body.classList.remove('playing');
   const v = curView(), area = djArea(v);
+  if (Net.g && (Net.g.gid || v !== 'online')) Net.stop(true); /* Duell bzw. Raum verlassen */
   document.body.classList.toggle('journal', area === 'journal');
   $('#nav').innerHTML = navHTML(area);
   $('#asw .asw').innerHTML = areaSwitch(area);
@@ -5147,11 +5502,12 @@ const ACT = {
   home: () => { App.play = null; go('start'); },
   async quit() {
     const P = App.play;
-    const r = await modal({ title: 'Spiel verlassen?', html: '<p>Du kannst das Spiel pausieren und später auf der Startseite fortsetzen – oder es abbrechen. Abgebrochene Spiele werden nicht gewertet.</p>', buttons: [{ l: 'Abbrechen & verwerfen', v: 'drop', cls: 'danger' }, { l: 'Pausieren', v: 'pause' }, { l: 'Weiterspielen', v: null, cls: 'primary' }] });
-    if (!r) return;
+    const r = await modal({ title: 'Spiel verlassen?', html: P.net ? '<p>Beim Pausieren bleibt der Stand erhalten und ihr könnt später weiterspielen. Abbrechen beendet das Duell für euch beide, es wird dann nicht gewertet.</p>' : '<p>Du kannst das Spiel pausieren und später auf der Startseite fortsetzen – oder es abbrechen. Abgebrochene Spiele werden nicht gewertet.</p>', buttons: [{ l: 'Abbrechen & verwerfen', v: 'drop', cls: 'danger' }, { l: 'Pausieren', v: 'pause' }, { l: 'Weiterspielen', v: null, cls: 'primary' }] });
+    if (!r || App.play !== P) return;
     P.token++; P.busy = false;
     closeOverlay();
-    if (r === 'drop') { S.cur = null; saveCurrent(); } else persistPlay();
+    if (P.net) { if (r === 'pause' && Net.g) { Net.g.paused = true; persistPlay(); } else { S.cur = null; saveCurrent(); } Net.stop(r === 'drop'); }
+    else if (r === 'drop') { S.cur = null; saveCurrent(); } else persistPlay();
     App.play = null; go('start');
   },
   resume: () => resumePlay(),
@@ -5160,6 +5516,23 @@ const ACT = {
     const o = S.set.x01.opps.find(x => x.kind === 'bot') || { bot: 'b55' }, b = botById(o.bot);
     startX01(Object.assign(buildX01Cfg(), { start: 501, format: 'legs', handicap: false, players: [{ kind: 'me', name: S.set.name, pid: S.set.active }, { kind: 'bot', name: b.name, avg: b.avg, dbl: b.dbl, form: b.form }] }));
   },
+  nethost() {
+    if (!netName()) return;
+    const c = S.set.x01;
+    Net.host({ start: +c.start, inMode: c.inMode, outMode: c.outMode, format: c.format, bestOf: !!c.bestOf, legs: c.legs, sets: c.sets, legsPerSet: c.legsPerSet, first: c.starter });
+    if (location.hash !== '#online') location.hash = 'online'; render(); window.scrollTo(0, 0);
+  },
+  netjoin() {
+    const code = ($('#netcode').value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (code.length !== 6) { toast('Der Raumcode hat 6 Zeichen', 'warn'); $('#netcode').focus(); return; }
+    if (S.cur && S.cur.net && S.cur.net.code === code) { location.hash = 'online'; resumePlay(); return; }
+    if (!netName()) return;
+    Net.join(code); if (location.hash !== '#online') location.hash = 'online'; render(); window.scrollTo(0, 0);
+  },
+  netstop() { Net.stop(); render(); },
+  netcopy() { copyText(Net.url()); },
+  async netshare() { try { await navigator.share({ title: 'Oche Online-Duell', text: `${S.set.name} fordert dich zum Dart-Duell heraus. Raumcode: ${Net.g.code.toUpperCase()}`, url: Net.url() }); } catch (e) {} },
+  netagain() { Net.again(); },
   x01start() { startX01(buildX01Cfg()); },
   xset(el) {
     const k = el.dataset.k; let v = el.dataset.v;
@@ -5182,7 +5555,7 @@ const ACT = {
   k(el) { typeDigit(el.dataset.v); },
   kdel() { const P = App.play; P.input = (P.input || '').slice(0, -1); updKp(); },
   kok() { okKp(); },
-  inputmode(el) { S.set.input = el.dataset.v; saveSettings(false); App.play.m.cfg.input = el.dataset.v; App.play.input = ''; persistPlay(); renderX01(); },
+  inputmode(el) { if (App.play.net && App.play.m.cur.vd.length) { toast('Erst die angefangene Aufnahme beenden oder zurücknehmen', 'warn'); return; } S.set.input = el.dataset.v; saveSettings(false); App.play.m.cfg.input = el.dataset.v; App.play.input = ''; persistPlay(); renderX01(); },
   padstyle(el) { S.set.padStyle = el.dataset.v; saveSettings(false); renderX01(); },
   mult(el) { const P = App.play, v = +el.dataset.v; P.mult = P.mult === v ? 1 : v; renderX01(); },
   dn(el) { const P = App.play; submitDart('SDT'[(P.mult || 1) - 1] + el.dataset.v); },
@@ -5192,10 +5565,13 @@ const ACT = {
   mstats() { modal({ title: 'Live-Statistik', html: liveStatsHTML(App.play.m), wide: true, buttons: [{ l: 'Schließen', v: null, cls: 'primary' }] }); },
   legnext() {
     const P = App.play; if (!P || P.kind !== 'x01') return;
-    closeOverlay();
     const m = P.m;
+    if (P.net && !m.over) { if (!m.pending) return; if (!Net.on) { toast('Verbindung wird wiederhergestellt …', 'warn'); return; } }
+    closeOverlay();
     if (m.over) return finishX01();
+    const nl = m.legs.length;
     X.next(m);
+    Net.push({ k: 'n', l: nl });
     persistPlay(); renderX01();
     const r = X.live(m, m.cur.turn);
     Caller.gameOn(m, false);
@@ -5346,6 +5722,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.matches('li[data-act]')) { e.target.click(); return; }
+  if (e.key === 'Enter' && e.target.id === 'netcode') { e.preventDefault(); ACT.netjoin(); return; }
   if (e.key === 'Enter' && e.target.id === 'ob-name') { e.preventDefault(); ACT.onboard(); return; }
 });
 ['change', 'input'].forEach(t => document.addEventListener(t, e => {
@@ -5415,7 +5792,9 @@ function boot(data) {
   if (PhoneCam.id()) { PhoneCam.render(); return; }
   if (data && data.cur && !S.cur) S.cur = data.cur;
   applyAccent();
-  render();
+  const nl = LS.get('net', null);
+  if (S.cur && S.cur.net && !ARTIFACT && (Net.hashCode() ? Net.hashCode() === S.cur.net.code : !S.cur.net.paused)) { if (Net.hashCode()) history.replaceState(null, '', '#online'); resumePlay(); }
+  else { if (nl && nl.code && Date.now() - nl.t < 2 * 36e5 && curView() === 'online' && !Net.hashCode() && !ARTIFACT) { Net.g = nl; Net.up(); } render(); }
   setupWeb();
   Cloud.init();
   downloadsCap();
