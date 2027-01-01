@@ -398,6 +398,11 @@ input[type=range]{width:100%;accent-color:var(--ac);min-height:36px}
 .netin{text-transform:uppercase;letter-spacing:.18em;font-size:22px!important;font-weight:600}
 .netwait{margin:16px 0}.neterr{color:var(--ink);background:var(--bg2);border:1px solid var(--line2);border-radius:calc(10px*var(--rk));padding:10px 12px}
 .netcard{max-width:620px}
+.netlive{background:#d0312d;color:#fff;border-radius:4px;padding:1px 5px;font-size:11px;margin-right:6px}
+#netvid{position:fixed;z-index:20;opacity:0;pointer-events:none;background:#000;border:1px solid var(--line2);border-radius:var(--r);overflow:hidden;width:2px;height:2px}
+#netvid.on{opacity:1;pointer-events:auto}#netvid video{width:100%;height:100%;object-fit:contain;display:block}
+.nvcap{position:absolute;inset:auto 0 0 0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:26px 12px 10px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.nvcap i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e5383b;margin-right:7px}
 @media(prefers-reduced-motion:reduce){.botava{animation:none}}
 .vlog{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;overflow:auto;max-height:30vh}
 .vlog table{width:100%;border-collapse:collapse;font-size:14px}
@@ -1198,7 +1203,7 @@ const DEF = {
   sound: true, caller: false, callLang: 'en', callRest: true, callStyle: 'pro', callVoice: '', callNames: true, callCrowd: true,
   voiceLang: 'de', voiceAsk: true, voiceCheck: 'smart', voiceIn: 'mic',
   botSpeed: 'normal',
-  cam: false, camReplay: true, camDev: '', camBig: false, camPos: null, camAuto: false, camCal: null, camSrc: 'local', camPeer: '',
+  cam: false, camReplay: true, camDev: '', camBig: false, camPos: null, camAuto: false, camCal: null, camSrc: 'local', camPeer: '', netVid: '',
   x01: { start: 501, inMode: 'straight', outMode: 'double', format: 'legs', bestOf: false, legs: 3, sets: 3, legsPerSet: 3, starter: 'me', handicap: false, opps: [{ kind: 'bot', bot: 'b55' }] },
   tr: {},
   updatedAt: 0
@@ -3490,6 +3495,7 @@ const Net = {
   join(code) { this.stop(); this.g = { role: 'guest', code, tok: this.rnd(16), name: '', rules: null, gid: '', log: [], t: Date.now() }; this.save(); this.up(); },
   stop(bye) {
     if (bye) this.send({ t: 'bye' });
+    NetVid.drop(); NetVid.asked = false;
     clearInterval(this.timer); this.timer = 0;
     const p = this.peer, c = this.conn;
     this.peer = this.conn = this.g = null; this.on = false; this.err = ''; this.qr = ''; this.fails = 0; this.miss = 0; this.dialT = 0;
@@ -3512,6 +3518,7 @@ const Net = {
     const o = window.OCHE_PEER || {}, peer = this.peer = g.role === 'host' ? new P(this.pid(g.code), o) : new P(o);
     const mine = () => this.peer === peer;
     peer.on('open', () => { if (!mine()) return; this.err = ''; this.ui(); if (g.role === 'guest') this.dial(); });
+    peer.on('call', c => { if (mine()) NetVid.take(c); });
     if (g.role === 'host') peer.on('connection', c => { if (mine()) this.wire(c); });
     peer.on('error', e => {
       if (!mine()) return;
@@ -3553,6 +3560,7 @@ const Net = {
   },
   send(x) { const c = this.conn; try { if (c && c.open) c.send(JSON.stringify(x)); } catch (e) {} },
   lost() {
+    NetVid.drop();
     const c = this.conn, was = this.on; this.conn = null; this.on = false; this.dialT = 0; this.miss = 0;
     try { if (c) c.close(); } catch (e) {}
     if (was) { toast('Verbindung zu ' + this.g.name + ' unterbrochen', 'warn'); this.ui(); }
@@ -3561,6 +3569,7 @@ const Net = {
   tick() {
     const g = this.g, now = Date.now(); if (!g) return;
     if (this.conn && now - this.rx > 14000) this.lost();
+    NetVid.sync();
     if (this.conn && now - (this.px || 0) > 3500) { this.px = now; this.send({ t: 'ping', h: this.head(), gid: g.gid }); }
     const p = this.peer;
     if (!p || p.destroyed) { if (now - this.openT > 3000) this.open(); return; }
@@ -3573,7 +3582,7 @@ const Net = {
     const g = this.g, no = t => { try { c.send(JSON.stringify({ t })); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 1500); };
     if (x.v !== this.V) return no('old');
     if (typeof x.tok !== 'string' || x.tok.length < 8 || (g.tok && g.tok !== x.tok)) return no('full');
-    const old = this.conn; this.conn = c; this.rx = Date.now(); if (old) try { old.close(); } catch (e) {}
+    const old = this.conn; if (old) NetVid.drop(); this.conn = c; this.rx = Date.now(); if (old) try { old.close(); } catch (e) {}
     g.tok = x.tok; g.name = this.clean(x.name); this.up1();
     if (!g.gid) return this.newGame(g.rules.first === 'random' ? Math.round(Math.random()) : g.rules.first === 'opp' ? 1 : 0);
     /* Aktionen nachholen, die beim Abbruch unterwegs waren */
@@ -3620,6 +3629,7 @@ const Net = {
       }
       this.ui();
     },
+    vid(x) { NetVid.heard(!!x.on); },
     fin() { this.g.pfin = true; if (this.play()) this.undoFlag(); },
     again() {
       const g = this.g; if (!g || g.pagain) return; g.pagain = true;
@@ -3747,11 +3757,11 @@ const Net = {
     if (P && P.net) { if (P.kind === 'x01') renderX01(); else render(); return; }
     const el = $('#netlobby'); if (el && this.g) el.innerHTML = this.lobbyHTML();
   },
-  badge() { return `<i class="netst ${this.on ? 'on' : ''}"></i>${this.on ? '' : 'Verbinde neu … · '}`; },
+  badge() { return `<i class="netst ${this.on ? 'on' : ''}"></i>${this.on ? '' : 'Verbinde neu … · '}<b class="netlive" ${NetVid.want() ? '' : 'hidden'}>LIVE</b>`; },
   panel(m) {
     if (!this.on) return `<div class="botp"><div class="botava">${icon('globe')}</div><div><b>Verbindung unterbrochen</b><div class="muted">${esc(this.err || `Oche verbindet dich wieder mit ${this.g.name}. Der Spielstand bleibt erhalten.`)}</div></div></div>`;
     const l = m.cur.last;
-    return `<div class="botp"><div class="botava">${icon('user')}</div><div><b>${esc(this.g.name)}</b> wirft …<div class="muted">${l && l.p === this.me() ? `Deine Aufnahme: ${l.b ? 'Bust' : l.s}` : 'Gleich bist du dran'}</div></div></div>`;
+    return `<div class="botp"><div class="botava">${icon('user')}</div><div><b>${esc(this.g.name)}</b> wirft …<div class="muted">${l && l.p === this.me() ? `Deine Aufnahme: ${l.b ? 'Bust' : l.s}` : 'Gleich bist du dran'}</div><div class="mt">${NetVid.btn()}</div></div></div>`;
   },
   lobbyHTML() {
     const g = this.g, err = this.err ? `<p class="neterr" role="status">${esc(this.err)}</p>` : '', cancel = `<button class="btn ghost" data-act="netstop">Abbrechen</button>`;
@@ -3766,6 +3776,91 @@ const Net = {
 document.addEventListener('visibilitychange', () => Net.nudge());
 addEventListener('online', () => Net.nudge());
 addEventListener('pageshow', () => Net.nudge());
+
+/* ===== Live-Bild im Online-Duell =====
+   Wer gerade wirft, schickt sein Kamerabild direkt an den Gegner. Mit dem Score endet die Übertragung und wechselt die Richtung.
+   Die Bildleitung bleibt zwischen den Aufnahmen offen, es fließt dann aber kein Bild (replaceTrack(null)), so startet die nächste sofort.
+   Gesendet wird nur nach ausdrücklicher Zustimmung (Einstellung netVid). */
+const NetVid = {
+  out: null, src: null, snd: null, cur: null, t0: 0, said: 0, inc: null, peerOn: false, fresh: false, asked: false,
+  can() { return Net.play() && Net.on && !App.play.m.pending && !App.play.m.over; },
+  /* darf und soll mein Bild gerade hinaus? */
+  want() { return !!(this.can() && App.play.m.cur.turn === Net.me() && S.set.cam && S.set.netVid === 'on' && this.track()); },
+  track() { const t = Cam.stream && Cam.stream.getVideoTracks()[0]; return t && t.readyState === 'live' ? t : null; },
+  sync() {
+    this.ask();
+    const on = this.want(), lv = $('.netlive'); if (lv) lv.hidden = !on;
+    if (on) this.start(); else if (this.cur) this.feed(null);
+    if (!this.track() && this.out) this.hang();
+    if (Net.on && this.said !== +on) { this.said = +on; Net.send({ t: 'vid', on: +on }); }
+    this.place();
+  },
+  start() {
+    const tr = this.track();
+    if (this.out && this.src === Cam.stream) return this.feed(tr);
+    if (this.out) this.hang();
+    if (!Net.conn || !Net.peer || Net.peer.disconnected || Date.now() - this.t0 < 4000) return;
+    this.t0 = Date.now();
+    const c = Net.peer.call(Net.conn.peer, Cam.stream); if (!c) return;
+    this.out = c; this.src = Cam.stream; this.snd = null; this.cur = tr;
+    const end = () => { if (this.out === c) { this.out = this.src = this.snd = this.cur = null; } };
+    c.on('close', end); c.on('error', end);
+  },
+  sender() {
+    const pc = this.out && this.out.peerConnection;
+    if (!this.snd && pc) {
+      this.snd = pc.getSenders().find(s => s.track && s.track.kind === 'video') || null;
+      if (this.snd) try { const p = this.snd.getParameters(); (p.encodings || (p.encodings = [{}])).forEach(e => { e.maxBitrate = 1500000; }); this.snd.setParameters(p).catch(() => {}); } catch (e) {}
+    }
+    return this.snd;
+  },
+  feed(tr) { const s = this.sender(); if (!s) { if (!tr) this.hang(); return; } if (this.cur === tr) return; this.cur = tr; s.replaceTrack(tr).catch(() => this.hang()); },
+  hang() { const c = this.out; this.out = this.src = this.snd = this.cur = null; try { if (c) c.close(); } catch (e) {} },
+  /* Anruf des Gegners: nur ansehen, nichts zurückschicken */
+  take(c) {
+    if (!Net.conn || c.peer !== Net.conn.peer) { try { c.close(); } catch (e) {} return; }
+    const old = this.inc; this.inc = c; if (old) try { old.close(); } catch (e) {}
+    c.on('stream', st => { if (this.inc !== c) return; const v = this.box().querySelector('video'); v.srcObject = new MediaStream(st.getVideoTracks()); v.play().catch(() => {}); this.await(); });
+    const end = () => { if (this.inc === c) { this.inc = null; this.fresh = false; this.place(); } };
+    c.on('close', end); c.on('error', end);
+    c.answer();
+  },
+  heard(on) { this.peerOn = on; this.fresh = false; if (on && this.inc) this.await(); this.place(); },
+  /* erst zeigen, wenn ein neues Bild da ist, sonst blitzt das letzte der vorigen Aufnahme auf */
+  await() {
+    const v = this.box().querySelector('video'), ok = () => { if (this.peerOn && !this.fresh) { this.fresh = true; this.place(); } };
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(ok); else setTimeout(() => { if (v.videoWidth) ok(); else if (this.inc && this.peerOn) this.await(); }, 500);
+  },
+  drop() { this.hang(); const c = this.inc; this.inc = null; try { if (c) c.close(); } catch (e) {} this.peerOn = this.fresh = false; this.said = 0; this.t0 = 0; this.place(); },
+  box() {
+    let b = $('#netvid');
+    if (!b) { b = document.createElement('div'); b.id = 'netvid'; b.innerHTML = '<video muted playsinline autoplay></video><div class="nvcap"></div>'; b.querySelector('video').muted = true; document.body.append(b); }
+    return b;
+  },
+  showing() { return this.can() && App.play.m.cur.turn !== Net.me() && this.peerOn && this.fresh && !!this.inc; },
+  /* liegt fest über dem Eingabefeld, damit das Bild beim Neuzeichnen des Spielstands nicht flackert */
+  place() {
+    const b = $('#netvid'); if (!b) return;
+    const el = $('#play .pinput'), on = this.showing() && !!el;
+    b.classList.toggle('on', on); if (!on) return;
+    const r = el.getBoundingClientRect(); Object.assign(b.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    const h = `<span><i></i><b>${esc(Net.g.name)}</b> wirft</span>${this.btn()}`, c = b.querySelector('.nvcap'); if (c._h !== h) { c._h = h; c.innerHTML = h; }
+  },
+  btn() { const on = S.set.cam && S.set.netVid === 'on'; return `<button class="btn sm ${on ? '' : 'primary'}" data-act="netvid">${icon('cam')} ${on ? 'Mein Bild: an' : 'Mein Bild zeigen'}</button>`; },
+  async ask() {
+    if (this.asked || S.set.netVid || !Net.play() || !S.set.cam || !this.track() || $('#modal-root').children.length) return;
+    this.asked = true;
+    const r = await modal({ title: 'Würfe live zeigen?', html: `<p>${esc(Net.g.name)} sieht dein Kamerabild, solange du wirfst. Sobald dein Score eingetragen ist, endet die Übertragung. Ton wird nicht übertragen.</p><p class="muted small">Ändern kannst du das jederzeit unter Einstellungen → Kamera.</p>`, buttons: [{ l: 'Nein', v: 'off' }, { l: 'Ja, zeigen', v: 'on', cls: 'primary' }], dismiss: false });
+    if (!r) return; S.set.netVid = r; saveSettings(false); if (Net.play()) renderX01();
+  },
+  toggle() {
+    const on = S.set.cam && S.set.netVid === 'on';
+    S.set.netVid = on ? 'off' : 'on'; saveSettings(false);
+    if (!on && !S.set.cam) ACT.cam(); else if (Net.play()) renderX01();
+    toast(on ? 'Dein Bild wird nicht mehr gesendet' : `${Net.g ? Net.g.name : 'Dein Gegner'} sieht dich, sobald du wirfst`, on ? '' : 'ok');
+  }
+};
+addEventListener('resize', () => NetVid.place());
 
 function viewOnline() {
   const head = `<section class="phead"><h1>Online-Duell</h1><p class="lead">Spiel X01 gegen einen Freund, jeder am eigenen Board und am eigenen Gerät. Beide öffnen dieselbe Webadresse, ein Konto braucht ihr nicht.</p></section>`;
@@ -4078,6 +4173,7 @@ function renderX01() {
       </aside>
     </section>`);
   Voice.draw();
+  if (P.net) NetVid.sync(); else NetVid.place();
 }
 function keypad(m) {
   const P = App.play, c = m.cur, p = c.turn, rem = c.rem[p];
@@ -5139,7 +5235,7 @@ function viewSettings() {
       ${tog('hints', 'Checkout-Vorschläge anzeigen')}${tog('legConfirm', 'Nach jedem Leg auf „Weiter“ warten')}
       <div class="lbl">Wurftempo des Bots</div>${chips('botSpeed', [['slow', 'Langsam'], ['normal', 'Normal'], ['fast', 'Schnell'], ['instant', 'Sofort']])}</section>
     <section class="card"><h3>Kamera</h3><p class="muted">Zeigt dein Board live im Spielbildschirm und schneidet jede Aufnahme mit. Per Replay siehst du sofort, wo die Darts stecken, auch in Zeitlupe. Die Videos bleiben nur in diesem Tab und werden weder gespeichert noch hochgeladen.</p>
-      ${tog('cam', 'Kamera im Spiel anzeigen')}${tog('camReplay', 'Jede Aufnahme fürs Replay mitschneiden')}${tog('camAuto', 'Treffer automatisch erkennen (Beta)')}
+      ${tog('cam', 'Kamera im Spiel anzeigen')}${tog('camReplay', 'Jede Aufnahme fürs Replay mitschneiden')}${tog('camAuto', 'Treffer automatisch erkennen (Beta)')}<label class="tog"><input type="checkbox" id="s-netvid" data-ch="netvid" ${s.netVid === 'on' ? 'checked' : ''}><span>Im Online-Duell meine Würfe live zeigen</span></label>
       <label class="fld"><span>Bildquelle</span><select id="s-camsrc" data-ch="camsrc"><option value="local" ${S.set.camSrc !== 'phone' ? 'selected' : ''}>Kamera an diesem Gerät</option><option value="phone" ${S.set.camSrc === 'phone' ? 'selected' : ''}>Handy als Kamera (QR-Code)</option></select></label>
       ${S.set.camSrc === 'phone' ? `<p class="muted small">Tippe auf „Kamera testen“: Es erscheint ein QR-Code, den du mit dem Handy scannst. Das Bild läuft dann direkt übers WLAN zum Laptop, ohne Zusatz-App.</p>` : `<label class="fld"><span>Kamera</span><select id="s-camdev" data-ch="camdev">${Cam.devOpts()}</select></label>`}
       <div class="row gap wrap"><button class="btn sm" data-act="camtest">${icon('cam')} Kamera testen</button><button class="btn sm" data-act="camcal">${icon('crosshair')} Board kalibrieren${Auto.ready() ? ' (neu)' : ''}</button></div>
@@ -5666,6 +5762,7 @@ function dropFocus(box) { const a = document.activeElement; if (a && a !== box &
 document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (inMain() && !(a && a.matches('input,textarea,select'))) window.scrollTo(0, 0); }, 60));
 function go(v) { App.play = null; if (location.hash.slice(1) !== v) location.hash = v; else render(); }
 function render() {
+  NetVid.place();
   resetCharts(); tip.hide();
   const main = $('#main');
   if (App.play) {
@@ -5738,6 +5835,7 @@ const ACT = {
   netstop() { Net.stop(); render(); },
   netcopy() { copyText(Net.url()); },
   async netshare() { try { await navigator.share({ title: 'Oche Online-Duell', text: `${S.set.name} fordert dich zum Dart-Duell heraus. Raumcode: ${Net.g.code.toUpperCase()}`, url: Net.url() }); } catch (e) {} },
+  netvid() { NetVid.toggle(); },
   netagain() { Net.again(); },
   x01start() { startX01(buildX01Cfg()); },
   xset(el) {
@@ -5895,6 +5993,7 @@ const CH = {
   sfsel: el => { const k = el.dataset.k; App.sf[k] = k === 'days' ? +el.value : el.value; App.histN = 15; render(); },
   sname: (el, e) => { S.set.name = el.value.trim().slice(0, 20) || prof().name; saveSettings(); if (e.type === 'change') render(); else { const pc = $('#pchip'); if (pc) pc.innerHTML = profChipHTML(); } },
   snum: el => { const v = +el.value; if (v > 0) { S.set[el.dataset.k] = v; saveSettings(); } },
+  netvid: el => { S.set.netVid = el.checked ? 'on' : 'off'; saveSettings(false); },
   stog: el => { const k = el.dataset.k; S.set[k] = el.checked; saveSettings(); if (k === 'camReplay') { if (el.checked) Cam.begin(); else Cam.mark(null); } if (k === 'cam' || k === 'camAuto') Cam.sync(); },
   camsrc: el => { S.set.camSrc = el.value === 'phone' ? 'phone' : 'local'; S.set.camSrcSet = true; saveSettings(false); if (S.set.camSrc === 'local') Link.drop(); Cam.restart(); render(); },
   camzoom: el => { S.set.camZoom = +el.value; Cam.applyZoom(); Auto.mask = null; saveSettings(false); clearTimeout(Auto.zt); if (S.set.camCal && !Auto.cal) Auto.zt = setTimeout(() => Auto.recal('Zoom geändert'), 1500); },
