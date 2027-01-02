@@ -1011,6 +1011,22 @@ function sigmaForAvg(avg) {
   return c[c.length - 1][0];
 }
 
+/* Streuung -> Punkte je Aufnahme beim Punkten (ohne Finish-Phase), einmalig je Ziel-Triple simuliert */
+const SCAL = {};
+function sigmaForScore(pts, favT) {
+  const c = SCAL[favT] || (SCAL[favT] = CAL.map(([s]) => {
+    const rnd = mulberry(77), [ax, ay] = aimPoint('T' + favT); let sum = 0;
+    for (let i = 0; i < 4000; i++) sum += segVal(segAt(ax + gauss(rnd) * s * .92, ay + gauss(rnd) * s * 1.08));
+    return [s, sum / 4000 * 3];
+  }));
+  if (pts >= c[0][1]) return c[0][0];
+  for (let i = 1; i < c.length; i++) if (pts >= c[i][1]) {
+    const [s0, a0] = c[i - 1], [s1, a1] = c[i];
+    return s0 + (s1 - s0) * (a0 - pts) / ((a0 - a1) || 1);
+  }
+  return c[c.length - 1][0];
+}
+
 /* Doppel-Feinabstimmung: Profis treffen Doppel relativ etwas schlechter als ihr Scoring, Hobbyspieler etwas besser */
 function dblBase(sigma) {
   const t = Math.max(0, Math.min(1, Math.log(sigma / 6.4) / Math.log(20 / 6.4)));
@@ -1030,6 +1046,21 @@ class Bot {
     this.newLeg();
   }
   newLeg() { this.legForm = Math.exp(gauss(this.rand) * this.form); this.legSigma = this.sigma * this.legForm; }
+  /* Hält den Match-Average nah am eingestellten Wert: Vor jedem Dart zählt, was der Bot bisher gespielt hat.
+     Ohne das läge er regelmäßig darüber, weil die Doppel-Phase fehlt, sobald der Gegner das Leg beendet. */
+  plan(pts, darts, rem) {
+    const goal = this.avg * 1.04, run = darts ? pts / darts * 3 : goal;
+    const want = goal * Math.sqrt(this.legForm) + (goal - run) * darts / 6;
+    this.legSigma = sigmaForScore(Math.max(goal * .5, Math.min(Math.max(goal * 1.6, goal + 25), want)), this.favT);
+    this.near = { pts, darts, rem, goal, tol: Math.max(2, this.form * 30) };
+  }
+  /* Punktwürfe, die den Average weit wegtragen würden, werden seltener: bis zu zwei Neuwürfe, der passendste zählt */
+  throwNear(k) {
+    const n = this.near, off = h => Math.abs((n.pts + segVal(h.k)) / (n.darts + 1) * 3 - n.goal);
+    let best = this.throwFree(k);
+    for (let i = 0; i < 2 && n.darts >= 6 && off(best) > n.tol; i++) { const h = this.throwFree(k); if (off(h) < off(best)) best = h; }
+    return best;
+  }
   /* Gewählte Doppelquote: erst entscheiden, ob der Dart sitzt, dann einen passenden Einschlag ziehen */
   throwDbl(k, press) {
     const bull = k === 'D25', [ax, ay] = aimPoint(k), s = this.legSigma * this.dbl;
@@ -1050,6 +1081,9 @@ class Bot {
   aim(rem, dl, out, needIn) { return aimX01(rem, dl, out, needIn, this.favD, this.favT); }
   throwAt(k, press) {
     if (this.dq && segM(k) === 2) return this.throwDbl(k, press);
+    return this.near && this.near.rem > 170 && segM(k) !== 2 ? this.throwNear(k) : this.throwFree(k, press);
+  }
+  throwFree(k, press) {
     const [ax, ay] = aimPoint(k);
     const s = this.legSigma * (segM(k) === 2 ? this.dbl * (press ? 1 - .15 * this.nerve : 1) : 1);
     const x = ax + gauss(this.rand) * s * .92, y = ay + gauss(this.rand) * s * 1.08;
@@ -1101,12 +1135,13 @@ function aimX01(rem, dartsLeft, out = 'double', needIn = false, favD = 0, favT =
 }
 
 /* Simuliert ein komplettes Leg (Kalibrierung und Bot-Profile) */
-function simLegStrict(bot, start = 501, out = 'double') {
+function simLegStrict(bot, start = 501, out = 'double', run = null) { // run: bisherige Punkte/Darts des Matches, dann spielt der Bot wie im Match
   bot.newLeg();
   let rem = start, darts = 0, pts = 0, dblAtt = 0, c180 = 0, c140 = 0, c100 = 0;
   while (darts < 400) {
     const before = rem; let vis = 0, bust = false, done = false;
     for (let d = 0; d < 3; d++) {
+      if (run) bot.plan(run.pts + pts + vis, run.darts + darts, rem);
       const aim = bot.aim(rem, 3 - d, out);
       if (out !== 'straight' && oneDartFinish(rem, out)) dblAtt++;
       const h = bot.throwAt(aim), v = segVal(h.k);
@@ -1137,9 +1172,11 @@ function calibrate(legs = 160) {
 }
 function botProfileStats(p, legs = 300, seed = 7) {
   const bot = new Bot(p, mulberry(seed));
-  let pts = 0, darts = 0, att = 0, c180 = 0, c140 = 0, c100 = 0;
+  let pts = 0, darts = 0, att = 0, c180 = 0, c140 = 0, c100 = 0, run;
   for (let l = 0; l < legs; l++) {
-    const r = simLegStrict(bot);
+    if (l % 3 === 0) run = { pts: 0, darts: 0 }; // Matches zu je drei Legs
+    const r = simLegStrict(bot, 501, 'double', run);
+    run.pts += r.pts; run.darts += r.darts;
     pts += r.pts; darts += r.darts; att += r.dblAtt; c180 += r.c180; c140 += r.c140; c100 += r.c100;
   }
   return { avg: pts / darts * 3, co: legs / att * 100, dpl: darts / legs, c180: c180 / legs, c140: c140 / legs, c100: c100 / legs };
@@ -3608,6 +3645,7 @@ async function maybeBot() {
   while (res === 'dart') {
     if (token !== P.token || App.play !== P) return;
     const rem = X.live(m, p), dl = 3 - m.cur.vd.length;
+    if (m.mode === 'x01' && X.leg(m).starts[p] > 170) { const st = X.stats(m, p); bot.plan(st.pts + sum(m.cur.vd.map(d => d.cv)), st.darts + m.cur.vd.length, rem); }
     const aim = bot.aim(rem, dl, m.cfg.outMode, !m.cur.innNow);
     /* Druck: ein Gegner steht selbst auf einem Finish */
     const press = bot.nerve && m.players.some((q, i) => i !== p && bestRoute(m.cur.rem[i], 3, m.cfg.outMode));
@@ -4172,7 +4210,7 @@ async function maybeBotTG() {
     }
   } else {
     const t = def.target(g.players[p].s, g.cfg), aim = aimOf(), darts = [];
-    for (let i = 0; i < 3; i++) { const h = bot.throwAt(aim); darts.push(h); g.vd = darts.slice(); SFX.dart(); renderTG(); await sleep(delay); if (token !== P.token || App.play !== P) return; }
+    for (let i = 0; i < 3; i++) { if (kind === 'score') { const sc = g.players[p].s.sc; bot.plan(sum(sc) + sum(darts.map(d => segVal(d.k))), sc.length * 3 + i, 999); } const h = bot.throwAt(aim); darts.push(h); g.vd = darts.slice(); SFX.dart(); renderTG(); await sleep(delay); if (token !== P.token || App.play !== P) return; }
     g.vd = [];
     const val = kind === 'hits' ? darts.filter(d => isHitT(t, d.k)).length : sum(darts.map(d => segVal(d.k)));
     tgApply(g, kind, val);
@@ -4665,7 +4703,7 @@ function viewBot() {
       ${lab.dq ? `<label class="fld"><span>Doppelquote <b id="bldv">${lab.dq} %</b></span><input type="range" id="bl-dq" min="5" max="90" step="1" value="${lab.dq}" data-ch="botlabdqv"></label>` : ''}
       ${botFacts(st)}${botGap(lab, st)}
       <div class="row gap wrap"><button class="btn primary" data-act="botlabplay">${icon('play')} 501 gegen diesen Bot</button><button class="btn" data-act="botlabsave">${icon('plus')} Als eigenen Bot speichern</button></div>
-      <p class="muted small">Werte aus 220 simulierten 501-Legs mit Double Out. Echte Matches schwanken – genau wie bei Menschen.</p></div>
+      <p class="muted small">Werte aus 220 simulierten 501-Legs mit Double Out. Im Match bleibt der Bot nah an seinem Average, ab drei Legs meist auf ±5 genau. Ein einzelnes kurzes Leg kann stärker schwanken.</p></div>
   </section>
   <section class="card"><div class="row between"><h3>Bot-Profile</h3><button class="btn sm" data-act="botnew">${icon('plus')} Neuer Bot</button></div><div class="blist">${list}</div></section>`;
 }
