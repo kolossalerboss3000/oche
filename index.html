@@ -409,6 +409,10 @@ input[type=range]{width:100%;accent-color:var(--ac);min-height:36px}
 .netin{text-transform:uppercase;letter-spacing:.18em;font-size:22px!important;font-weight:600}
 .netwait{margin:16px 0}.neterr{color:var(--ink);background:var(--bg2);border:1px solid var(--line2);border-radius:calc(10px*var(--rk));padding:10px 12px}
 .netcard{max-width:620px}
+.nbar{flex:1 0 100%;display:flex;gap:8px;min-width:0}.nbar .btn{flex:0 1 auto;min-height:34px;padding:4px 12px;min-width:0}.nbar .btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nvbtn.on{border-color:#d0312d;box-shadow:inset 0 0 0 1px #d0312d}
+.ptop:has(.nbar){flex-wrap:wrap;row-gap:6px}.ptop:has(.nbar) .pinfo{flex:1 1 0}
+@media(min-width:900px){.nbar{flex:0 0 auto}.ptop:has(.nbar){flex-wrap:nowrap}}
+.wbig{font-family:var(--fd);font-size:clamp(24px,4vw,38px);line-height:1.1}.wsc{margin-top:10px;color:var(--ink2)}.wsc b{color:var(--ink);font-size:20px}
 .netlive{background:#d0312d;color:#fff;border-radius:4px;padding:1px 5px;font-size:11px;margin-right:6px}
 #netvid{position:fixed;z-index:20;opacity:0;pointer-events:none;background:#000;border:1px solid var(--line2);border-radius:var(--r);overflow:hidden;width:2px;height:2px}
 #netvid.on{opacity:1;pointer-events:auto}#netvid video{width:100%;height:100%;object-fit:contain;display:block}
@@ -743,6 +747,14 @@ html:has(.play > .pmain) body{position:fixed;inset:0;width:100%}
 @media(max-width:760px) and (max-height:720px){
   .keys{grid-auto-rows:minmax(31px,1fr);gap:6px}.keys button{line-height:1;padding:0}
   .pc-co{min-height:22px}.pc-meta{gap:0 8px}.kpd,.kpfoot{flex:none}.quick .qb{min-height:36px}
+  .ptop:has(.nbar){row-gap:4px}.nbar .btn{min-height:30px;padding:2px 10px;font-size:14px}
+  .ptop:has(.nbar)~.pcards .pc-rem{font-size:46px}
+  .ptop:has(.nbar)~* .kpd{padding-block:2px;min-height:44px}
+}
+/* sehr niedrig: beide Duell-Knöpfe als Symbole in der Kopfzeile */
+@media(max-width:760px) and (max-height:620px){
+  .ptop:has(.nbar){flex-wrap:nowrap;gap:6px}.ptop:has(.nbar) .pinfo{overflow:hidden}.ptop:has(.nbar) .pinfo b{display:none}.ptop:has(.nbar) .pinfo span{white-space:nowrap;font-size:12px}
+  .ptop:has(.nbar) .iconbtn{width:38px;min-width:38px;height:38px;min-height:38px;padding:0}.nbar{flex:none;gap:6px}.nbar .btn{width:38px;min-height:38px;padding:0;justify-content:center}.nbar .btn span{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
 }
 @media(max-width:900px){
   #side{background:color-mix(in srgb,var(--bg2) 96%,transparent)!important;box-shadow:0 -10px 30px rgba(0,0,0,.35)}
@@ -1195,6 +1207,8 @@ const IC = {
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   corner: '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="13" y="13" width="6" height="6" rx="1"/>',
   tree: '<path d="M4 5h5v5h5M4 15h5v-5M4 20h16M14 10h6"/>',
+  onair: '<circle cx="12" cy="12" r="2.5"/><path d="M7.5 16.5a6.4 6.4 0 010-9M16.5 7.5a6.4 6.4 0 010 9M4.6 19.4a10.5 10.5 0 010-14.8M19.4 4.6a10.5 10.5 0 010 14.8"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>',
   cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
@@ -1211,10 +1225,10 @@ const LS = {
 const DEF = {
   name: 'Ich', goalAvg: 60, goalCo: 30, accent: 'red', accentC: '#e5383b', skin: 'night', bgMotif: 'board', bgPos: 'right', bgOpa: 8, bgSpin: true, bgSpeed: 'mid', surf: 'glass', radius: 'normal', font: 'barlow', boardSkin: 'classic', fx: true,
   input: 'visit', padStyle: 'pad', askDbl: 'smart', hints: true, legConfirm: true,
-  sound: true, caller: false, callLang: 'en', callRest: true, callStyle: 'pro', callVoice: '', callNames: true, callCrowd: true,
+  sound: true, sndVol: 'mid', turnSig: 'net', turnSnd: 'bell', caller: false, callLang: 'en', callRest: true, callStyle: 'pro', callVoice: '', callNames: true, callCrowd: true,
   voiceLang: 'de', voiceAsk: true, voiceCheck: 'smart', voiceIn: 'mic',
   botSpeed: 'normal',
-  cam: false, camReplay: true, camDev: '', camBig: false, camPos: null, camSrc: 'local', camPeer: '', netVid: '',
+  cam: false, camReplay: true, camDev: '', camBig: false, camPos: null, camSrc: 'local', camPeer: '',
   x01: { start: 501, inMode: 'straight', outMode: 'double', format: 'legs', bestOf: false, legs: 3, sets: 3, legsPerSet: 3, starter: 'me', handicap: false, opps: [{ kind: 'bot', bot: 'b55' }] },
   foldOn: true, foldText: true, folds: {},
   tr: {},
@@ -1445,6 +1459,8 @@ function beep(f = 660, dur = .07, type = 'sine', vol = .07, delay = 0) {
   if (!S.set.sound) return;
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state !== 'running') AC.resume().catch(() => {}); /* iPhone hält den Ton nach dem Sperren an */
+    vol *= { low: .5, high: 2 }[S.set.sndVol] || 1;
     const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
     o.type = type; o.frequency.value = f;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
@@ -1608,7 +1624,7 @@ const Cam = {
   stream: null, rec: null, clips: [], mode: 'live', cur: -1, err: '', starting: null, testing: false, rate: 1, devs: [],
   supported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); },
   blocked() { try { const p = document.permissionsPolicy || document.featurePolicy; return !!(p && p.allowsFeature && !p.allowsFeature('camera')); } catch (e) { return false; } },
-  wanted() { const P = App.play; return !!((P && (P.kind === 'x01' || P.kind === 'tg') && S.set.cam) || (this.testing && !P && curView() === 'einstellungen')); },
+  wanted() { const P = App.play; return !!((P && !P.watch && (P.kind === 'x01' || P.kind === 'tg') && S.set.cam) || (this.testing && !P && curView() === 'einstellungen')); },
   sync() { if (this.wanted()) this.show(); else this.close(); },
   dock() {
     let d = $('#camdock');
@@ -1978,7 +1994,7 @@ const Voice = {
   get ios() { return /iPhone|iPad|iPod/.test(this.UA) || (/Macintosh/.test(this.UA) && navigator.maxTouchPoints > 1); },
   get mobile() { return this.ios || /Android|Mobile/i.test(this.UA); },
   SR() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; },
-  play() { const P = App.play; return P && (P.kind === 'x01' || P.kind === 'tg') ? P : null; },
+  play() { const P = App.play; return P && !P.watch && (P.kind === 'x01' || P.kind === 'tg') ? P : null; },
   btn() { return `<button class="iconbtn ${this.on ? 'on' : ''}" data-act="voice" title="Audio-Modus: Scores ansagen" aria-label="Audio-Modus ${this.on ? 'ausschalten' : 'einschalten'}" aria-pressed="${this.on}">${icon('mega')}</button>`; },
 
   /* ---- An, aus, umschalten ---- */
@@ -2933,13 +2949,13 @@ const Net = {
   join(code) { this.stop(); this.g = { role: 'guest', code, tok: this.rnd(16), name: '', rules: null, gid: '', log: [], t: Date.now() }; this.save(); this.up(); },
   stop(bye) {
     if (bye) this.send({ t: 'bye' });
-    NetVid.drop(); NetVid.asked = false;
+    NetVid.drop();
     clearInterval(this.timer); this.timer = 0;
-    const p = this.peer, c = this.conn;
+    const sp = Live.stop(), p = this.peer, c = this.conn;
     this.peer = this.conn = this.g = null; this.on = false; this.err = ''; this.qr = ''; this.fails = 0; this.miss = 0; this.dialT = 0;
     LS.del('net');
     const end = () => { try { if (c) c.close(); } catch (e) {} try { if (p) p.destroy(); } catch (e) {} };
-    if (bye && c) setTimeout(end, 400); else end();
+    if ((bye && c) || sp) setTimeout(end, 500); else end();
     try { if (this.wl) this.wl.release(); } catch (e) {} this.wl = null;
   },
   async up() {
@@ -2988,7 +3004,7 @@ const Net = {
       if (this.g !== g) return;
       let x; try { x = JSON.parse(d); } catch (e) { return; }
       if (!x || typeof x !== 'object') return;
-      if (g.role === 'host' && this.conn !== c) { if (x.t === 'hello') this.hello(c, x); return; }
+      if (g.role === 'host' && this.conn !== c) { if (x.t === 'hello') this.hello(c, x); else if (x.t === 'watch') Live.add(c, x); else Live.msg(c, x); return; }
       if (this.conn !== c) return;
       this.rx = Date.now();
       const f = this.IN[x.t]; if (f) f.call(this, x);
@@ -3001,7 +3017,7 @@ const Net = {
     NetVid.drop();
     const c = this.conn, was = this.on; this.conn = null; this.on = false; this.dialT = 0; this.miss = 0;
     try { if (c) c.close(); } catch (e) {}
-    if (was) { toast('Verbindung zu ' + this.g.name + ' unterbrochen', 'warn'); this.ui(); }
+    if (was) { Sig.lost(); toast('Verbindung zu ' + this.g.name + ' unterbrochen', 'warn'); this.ui(); }
   },
   up1() { if (!this.on) { this.on = true; this.err = ''; this.fails = 0; } },
   tick() {
@@ -3027,11 +3043,11 @@ const Net = {
     if (x.gid === g.gid && Array.isArray(x.log) && x.log.length > g.log.length && this.play() && g.log.every((a, i) => x.log[i] && x.log[i].i === a.i))
       for (const a of x.log.slice(g.log.length)) if (!this.take(a)) break;
     if (x.gid === g.gid) { if (x.fin) g.pfin = true; if (x.again) this.IN.again.call(this); }
-    this.sync(); this.ui(); toast(g.name + ' ist verbunden', 'ok');
+    this.sync(); this.ui(); Sig.join(); toast(g.name + ' ist verbunden', 'ok');
   },
-  sync() { const g = this.g; if (g.gid) this.send({ t: 'sync', gid: g.gid, t0: g.t0, rules: g.rules, first: g.first, name: S.set.name, guest: g.name, log: g.log, fin: !!g.fin, again: !!g.again }); },
+  sync() { const g = this.g; if (g.gid) { this.send({ t: 'aud', n: Live.list() }); this.send({ t: 'sync', gid: g.gid, t0: g.t0, rules: g.rules, first: g.first, name: S.set.name, guest: g.name, log: g.log, fin: !!g.fin, again: !!g.again }); } },
   IN: {
-    full() { this.stop(); modal({ title: 'Raum ist voll', html: '<p>In diesem Raum spielen schon zwei. Lass dir einen neuen Code geben.</p>' }); if (App.play && App.play.net) { App.play = null; S.cur = null; saveCurrent(); } render(); },
+    full() { const code = this.g.code; this.stop(); modal({ title: 'Raum ist voll', html: '<p>In diesem Raum spielen schon zwei. Du kannst aber zuschauen.</p>', buttons: [{ l: 'Schließen', v: null }, { l: 'Zuschauen', v: 'w', cls: 'primary' }] }).then(r => { if (r) ACT.netwatch(null, null, code); }); if (App.play && App.play.net) { App.play = null; S.cur = null; saveCurrent(); } render(); },
     old() { this.stop(); modal({ title: 'Verschiedene Oche-Versionen', html: '<p>Bitte ladet beide die Seite neu und versucht es noch einmal.</p>' }); if (App.play && App.play.net) App.play = null; render(); },
     ping(x) { this.send({ t: 'pong', h: this.head(), gid: this.g.gid }); this.check(x); },
     pong(x) { this.check(x); },
@@ -3053,9 +3069,10 @@ const Net = {
       const r = this.rules(x.rules);
       if (!r || !/^g[a-z0-9]{6,30}$/.test(x.gid) || !Array.isArray(x.log) || x.log.length > 20000) return;
       const first = x.first === 1 ? 1 : 0;
-      g.name = this.clean(x.name); this.up1();
+      const back = !this.on && x.gid === g.gid, mine0 = this.play() && App.play.m.cur.turn === this.me();
+      g.name = this.clean(x.name); this.up1(); if (back) Sig.join();
       if (x.gid !== g.gid) {
-        Object.assign(g, { gid: x.gid, rules: r, first, t0: +x.t0 || Date.now(), log: [], fin: false, pfin: false, again: false, pagain: false });
+        Object.assign(g, { gid: x.gid, rules: r, first, t0: +x.t0 || Date.now(), log: [], vid: false, fin: false, pfin: false, again: false, pagain: false });
         this.begin();
       }
       if (x.fin) g.pfin = true;
@@ -3063,16 +3080,17 @@ const Net = {
       if (this.play() && !g.fin && this.head(x.log) !== this.head()) {
         const keep = g.log; g.log = []; const m = this.make();
         for (const a of x.log) { if (!this.apply(m, a)) { g.log = keep; return; } g.log.push(this.strip(a)); }
-        this.rebuild();
+        this.rebuild(); if (!mine0 && App.play.m.cur.turn === this.me()) Sig.turn();
       }
       this.ui();
     },
     vid(x) { NetVid.heard(!!x.on); },
+    aud(x) { Live.names = Array.isArray(x.n) ? x.n.slice(0, Live.MAX).map(n => this.clean(n)) : []; Live.badge(); Live.dlg(); },
     fin() { this.g.pfin = true; if (this.play()) this.undoFlag(); },
     again() {
       const g = this.g; if (!g || g.pagain) return; g.pagain = true;
       if (g.again && g.role === 'host') return this.newGame(1 - g.first);
-      if (!g.again) toast(g.name + ' möchte Revanche', 'ok');
+      if (!g.again) { Sig.join(); toast(g.name + ' möchte Revanche', 'ok'); }
       this.ui();
     },
     bye() {
@@ -3131,10 +3149,10 @@ const Net = {
     closeOverlay(); App.play = null;
     App.play = { kind: 'x01', net: true, m: this.make(), undo: [], input: '', mult: 1, token: 0, busy: false, bots: {} };
     persistPlay(); render(); this.wake();
-    Caller.gameOn(App.play.m, true);
+    Sig.join(); Caller.gameOn(App.play.m, true); if (App.play.m.cur.turn === this.me()) Sig.turn();
     toast(App.play.m.cur.turn === this.me() ? 'Du beginnst' : g.name + ' beginnt', 'ok');
   },
-  newGame(first) { const g = this.g; Object.assign(g, { gid: newId(), t0: Date.now(), first, log: [], fin: false, pfin: false, again: false, pagain: false }); this.begin(); this.sync(); this.ui(); },
+  newGame(first) { const g = this.g; Object.assign(g, { gid: newId(), t0: Date.now(), first, log: [], vid: false, fin: false, pfin: false, again: false, pagain: false }); this.begin(); this.sync(); this.ui(); },
   rebuild() {
     const g = this.g, P = App.play, m = this.make();
     for (const a of g.log) this.apply(m, a);
@@ -3157,7 +3175,7 @@ const Net = {
     if (r === 'next') { closeOverlay(); Caller.gameOn(m, false); }
     else { if (a.k === 'd') SFX.dart(); if (r !== 'dart') afterVisitFx(m); }
     persistPlay(); renderX01();
-    if (m.pending) legEnd();
+    if (m.pending) legEnd(); else if (r !== 'dart' && m.cur.turn === this.me()) Sig.turn();
     return true;
   },
   /* Jeder darf nur seine eigene letzte Eingabe zurücknehmen, solange der andere noch nicht geworfen hat */
@@ -3177,6 +3195,7 @@ const Net = {
   /* angefangene Einzeldarts verwerfen (Audio-Modus ersetzt sie durch die Summe) */
   dropDarts() { while (this.play() && this.on && App.play.m.cur.vd.length && !this.wait() && this.undoTo(this.me()) >= 0) this.undo(); },
   blocked() {
+    if (App.play && App.play.watch) return true;
     if (!this.play()) return false;
     if (!this.on) { toast('Verbindung wird wiederhergestellt …', 'warn'); return true; }
     if (App.play.m.cur.turn !== this.me()) { toast(this.g.name + ' ist dran'); return true; }
@@ -3199,14 +3218,14 @@ const Net = {
   panel(m) {
     if (!this.on) return `<div class="botp"><div class="botava">${icon('globe')}</div><div><b>Verbindung unterbrochen</b><div class="muted">${esc(this.err || `Oche verbindet dich wieder mit ${this.g.name}. Der Spielstand bleibt erhalten.`)}</div></div></div>`;
     const l = m.cur.last;
-    return `<div class="botp"><div class="botava">${icon('user')}</div><div><b>${esc(this.g.name)}</b> wirft …<div class="muted">${l && l.p === this.me() ? `Deine Aufnahme: ${l.b ? 'Bust' : l.s}` : 'Gleich bist du dran'}</div><div class="mt">${NetVid.btn()}</div></div></div>`;
+    return `<div class="botp"><div class="botava">${icon('user')}</div><div><b>${esc(this.g.name)}</b> wirft …<div class="muted">${l && l.p === this.me() ? `Deine Aufnahme: ${l.b ? 'Bust' : l.s}` : 'Gleich bist du dran'}</div></div></div>`;
   },
   lobbyHTML() {
     const g = this.g, err = this.err ? `<p class="neterr" role="status">${esc(this.err)}</p>` : '', cancel = `<button class="btn ghost" data-act="netstop">Abbrechen</button>`;
     if (g.role === 'guest') return `<h3>Raum ${esc(g.code.toUpperCase())}</h3><p class="netwait"><i class="netst"></i>Verbinde mit deinem Gegner …</p>${err}<div class="row gap wrap">${cancel}</div>`;
     return `<h3>Dein Raum ist offen</h3><p class="muted">Schick deinem Gegner den Link oder den Code. Das Match startet von selbst, sobald er beitritt.</p>
       <div class="netcode" aria-label="Raumcode">${esc(g.code.toUpperCase())}</div>
-      <div class="row gap wrap">${navigator.share ? `<button class="btn primary" data-act="netshare">${icon('upload')} Link teilen</button>` : ''}<button class="btn ${navigator.share ? '' : 'primary'}" data-act="netcopy">${icon('copy')} Link kopieren</button>${cancel}</div>
+      <div class="row gap wrap">${navigator.share ? `<button class="btn primary" data-act="netshare">${icon('upload')} Link teilen</button>` : ''}<button class="btn ${navigator.share ? '' : 'primary'}" data-act="netcopy">${icon('copy')} Link kopieren</button><button class="btn" data-act="live">${icon('eye')} Zuschauer</button>${cancel}</div>
       <p class="netwait"><i class="netst ${this.peer && this.peer.open ? 'on' : ''}"></i>${this.peer && this.peer.open ? 'Warte auf deinen Gegner …' : 'Raum wird geöffnet …'}</p>${err}
       ${this.qr ? `<div class="camqr">${this.qr}<span>Oder mit dem Handy scannen.<br><small>${esc(formatTxt(Object.assign({ players: [1, 2] }, g.rules)))} · ${g.rules.start}</small></span></div>` : ''}`;
   }
@@ -3215,18 +3234,232 @@ document.addEventListener('visibilitychange', () => Net.nudge());
 addEventListener('online', () => Net.nudge());
 addEventListener('pageshow', () => Net.nudge());
 
+/* ===== Töne im Spielablauf: „Du bist dran“, Beitritt, Verbindung ===== */
+const Sig = {
+  play(k = S.set.turnSnd) {
+    if (k === 'voice') { Caller.speak([{ t: Caller.lang() === 'en' ? 'Your throw!' : 'Du bist dran!' }], true); return; }
+    if (k === 'gong') { beep(196, 1.5, 'sine', .3); beep(294, 1.1, 'sine', .14, .02); beep(523, .5, 'sine', .05, .02); return; }
+    if (k === 'ping') { beep(988, .12, 'triangle', .2); beep(988, .12, 'triangle', .2, .18); beep(1318, .3, 'triangle', .2, .36); return; }
+    beep(880, .5, 'sine', .22); beep(1760, .35, 'sine', .07); beep(660, .9, 'sine', .22, .28); beep(1320, .5, 'sine', .07, .28);
+  },
+  /* kurz nach dem Score-Ton, damit beide zu hören sind */
+  turn(bot) {
+    if (S.set.turnSig === 'off' || (bot && S.set.turnSig !== 'all') || !S.set.sound) return;
+    const P = App.play;
+    setTimeout(() => { if (App.play !== P || !P.m || P.m.pending || P.m.over || curIsBot()) return; this.play(); try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) {} }, 450);
+  },
+  join() { beep(523, .12, 'triangle', .12); beep(784, .22, 'triangle', .12, .12); },
+  lost() { beep(440, .18, 'triangle', .12); beep(311, .32, 'triangle', .12, .18); },
+  watcher() { beep(1175, .09, 'sine', .08); beep(1568, .14, 'sine', .08, .1); }
+};
+
+/* ===== Zuschauer =====
+   Zuschauer verbinden sich über denselben Raumcode mit dem Gerät, das das Spiel führt (Gastgeber im Duell oder Gerät am Board).
+   Sie bekommen nach jeder Änderung den ganzen Spielstand und können selbst nichts eingeben. Kamerabilder gehen nie an Zuschauer. */
+const Live = {
+  MAX: 12, subs: new Map(), peer: null, code: '', off: false, last: '', timer: 0, openT: 0, names: [], err: '',
+  hashCode() { const h = location.hash.slice(1).toLowerCase(); return /^live-[a-z0-9]{6}$/.test(h) ? h.slice(5) : ''; },
+  fits() { const P = App.play; return !!(P && !P.watch && (P.kind === 'x01' || P.kind === 'x01sum') && P.m.mode === 'x01'); },
+  active() { return !!(Net.g || this.peer || this.code); },
+  room() { return Net.g ? Net.g.code : this.code; },
+  url() { return Link.base() + '#live-' + this.room(); },
+  count() { return Net.g && Net.g.role === 'guest' ? this.names.length : this.subs.size; },
+  list() { return Net.g && Net.g.role === 'guest' ? this.names : [...this.subs.values()].map(s => s.name); },
+
+  /* --- Übertragung eines Spiels an einem Gerät --- */
+  open(code) {
+    if (Net.g || ARTIFACT) return;
+    this.stop(); this.code = code || Net.rnd(6); this.off = false; this.openT = 0;
+    this.timer = setInterval(() => this.tick(), 3000); this.dial(); persistPlay();
+  },
+  async dial() {
+    const code = this.code; if (!code || this.busy || (this.peer && !this.peer.destroyed)) return;
+    this.busy = true; this.openT = Date.now();
+    let P; try { P = await peerLib(); } catch (e) { this.err = 'Keine Internetverbindung. Oche versucht es weiter.'; return; } finally { this.busy = false; }
+    if (this.code !== code) return;
+    const p = this.peer = new P(Net.pid(code), window.OCHE_PEER || {});
+    p.on('open', () => { if (this.peer === p) { this.err = ''; this.dlg(); } });
+    p.on('connection', c => c.on('data', d => { if (this.peer === p) this.hear(c, d); }));
+    p.on('error', e => { if (this.peer !== p) return; if (e && e.type === 'unavailable-id') { this.peer = null; try { p.destroy(); } catch (x) {} } else if (e && e.type !== 'webrtc' && e.type !== 'peer-unavailable') { this.err = 'Der Verbindungsdienst ist gerade nicht erreichbar. Oche versucht es weiter.'; this.dlg(); } });
+  },
+  tick() {
+    const now = Date.now();
+    for (const [c, s] of this.subs) if (now - s.rx > 20000 || !c.open) this.drop(c);
+    if (!this.code) return;
+    const p = this.peer;
+    if (!p || p.destroyed) { if (now - this.openT > 4000) this.dial(); } else if (p.disconnected && now - this.openT > 4000) { this.openT = now; try { p.reconnect(); } catch (e) { this.peer = null; } }
+  },
+  hear(c, d) { let x; try { x = JSON.parse(d); } catch (e) { return; } if (!x || typeof x !== 'object') return; if (x.t === 'watch') this.add(c, x); else this.msg(c, x); },
+  to(c, x) { try { if (c.open) c.send(typeof x === 'string' ? x : JSON.stringify(x)); } catch (e) {} },
+
+  /* --- Zuschauer verwalten --- */
+  add(c, x) {
+    const no = this.off ? 'closed' : this.subs.size >= this.MAX ? 'crowded' : '';
+    if (no) { this.to(c, { t: no }); setTimeout(() => { try { c.close(); } catch (e) {} }, 1500); return; }
+    const name = Net.clean(x.name || 'Zuschauer');
+    const id = String(x.id || '').slice(0, 20); let known = false;
+    for (const [o, s] of this.subs) if (id && s.id === id) { known = true; this.subs.delete(o); try { o.close(); } catch (e) {} }
+    this.subs.set(c, { name, id, rx: Date.now() });
+    const end = () => this.drop(c); c.on('close', end); c.on('error', end);
+    if (!this.timer) this.timer = setInterval(() => this.tick(), 3000);
+    this.to(c, this.snap() || { t: 'idle' });
+    if (!known) { toast(name + ' schaut zu', 'ok'); Sig.watcher(); }
+    this.changed();
+  },
+  msg(c, x) { const s = this.subs.get(c); if (!s) return; s.rx = Date.now(); if (x.t === 'ping') this.to(c, { t: 'pong' }); },
+  drop(c) { if (!this.subs.delete(c)) return; try { c.close(); } catch (e) {} this.changed(); },
+  changed() { if (Net.g && Net.g.role === 'host') Net.send({ t: 'aud', n: this.list() }); this.badge(); this.dlg(); },
+  toggle() { this.off = !this.off; if (this.off) for (const c of [...this.subs.keys()]) { this.to(c, { t: 'closed' }); this.subs.delete(c); setTimeout(() => { try { c.close(); } catch (e) {} }, 800); } this.changed(); },
+  /* alles beenden; Zuschauer bekommen Bescheid */
+  stop() {
+    const cs = [...this.subs.keys()], p = this.peer, had = !!this.code;
+    cs.forEach(c => this.to(c, { t: 'end' })); this.subs.clear();
+    this.peer = null; this.code = ''; this.last = ''; this.off = false; this.names = []; this.err = '';
+    clearInterval(this.timer); this.timer = 0;
+    setTimeout(() => { cs.forEach(c => { try { c.close(); } catch (e) {} }); try { if (p) p.destroy(); } catch (e) {} }, cs.length ? 500 : 0);
+    if (had) this.badge();
+    return cs.length;
+  },
+
+  /* --- Spielstand verschicken --- */
+  snap() {
+    if (!this.fits()) return null;
+    const m = App.play.m, c = m.cfg, u = m.cur;
+    return { t: 'state', m: { id: m.id, t0: m.t0, t1: m.t1 || 0, first: m.first, over: m.over, winner: m.winner, pending: m.pending, setNo: m.setNo, legInSet: m.legInSet, setsW: m.setsW, legsW: m.legsW, legsTot: m.legsTot,
+      cfg: { start: c.start, inMode: c.inMode, outMode: c.outMode, format: c.format, bestOf: c.bestOf, legs: c.legs, sets: c.sets, legsPerSet: c.legsPerSet }, names: m.players.map(p => p.name),
+      legs: m.legs, cur: { turn: u.turn, rem: u.rem, inn: u.inn, innNow: u.innNow, vd: u.vd, ld: u.ld, last: u.last } } };
+  },
+  push() { if (!this.subs.size) return; const s = this.snap(); if (!s) return; const j = JSON.stringify(s); if (j === this.last) return; this.last = j; for (const c of this.subs.keys()) this.to(c, j); },
+
+  /* --- Anzeige beim Spieler --- */
+  badge() { const b = $('#livebtn'); if (b) b.innerHTML = this.btnTxt(); },
+  btnTxt() { const n = this.count(); return `${icon('eye')}<span>${n ? `${n} ${n === 1 ? 'schaut' : 'schauen'} zu` : 'Zuschauer'}</span>`; },
+  bar(P) { if (P.watch || P.kind !== 'x01' || !(P.net || this.code)) return ''; return `<div class="nbar">${P.net ? NetVid.btn() : ''}<button class="btn sm" id="livebtn" data-act="live">${this.btnTxt()}</button></div>`; },
+  dlgHTML() {
+    const code = this.room(), ns = this.list(), mine = !(Net.g && Net.g.role === 'guest'), ok = Net.g || (this.peer && this.peer.open);
+    return `<p class="muted">Wer diesen Link öffnet oder den Code unter „Online“ eingibt, sieht euren Spielstand live. Eingreifen können Zuschauer nicht, Kamerabilder sehen sie auch nicht.</p>
+      <div class="netcode" aria-label="Raumcode">${esc(code.toUpperCase())}</div>
+      <div class="row gap wrap">${navigator.share ? `<button class="btn primary" data-act="liveshare">${icon('upload')} Link teilen</button>` : ''}<button class="btn ${navigator.share ? '' : 'primary'}" data-act="livecopy">${icon('copy')} Link kopieren</button></div>
+      <p class="netwait"><i class="netst ${ok && !this.off ? 'on' : ''}"></i>${this.off ? 'Zuschauer sind gerade nicht erlaubt' : this.err ? esc(this.err) : !ok ? 'Übertragung wird gestartet …' : ns.length ? 'Schaut zu: ' + ns.map(esc).join(', ') : 'Noch schaut niemand zu'}</p>
+      ${mine ? `<button class="btn ghost sm" data-act="livestop">${Net.g ? (this.off ? 'Zuschauer wieder erlauben' : 'Keine Zuschauer erlauben') : 'Übertragung beenden'}</button>` : ''}`;
+  },
+  dlg() { const d = $('#livedlg'); if (d && this.room()) d.innerHTML = this.dlgHTML(); },
+  show() {
+    if (ARTIFACT) { modal({ title: 'Zuschauer', html: '<p>In der Claude-Ansicht sind Verbindungen zu anderen Geräten gesperrt. Auf deiner Oche-Website geht es.</p>' }); return; }
+    if (!Net.g && !this.code) { if (!this.fits()) return; this.open(); if (App.play.kind === 'x01') renderX01(); }
+    modal({ title: 'Zuschauer einladen', html: `<div id="livedlg">${this.dlgHTML()}</div>`, buttons: [{ l: 'Fertig', v: null, cls: 'primary' }] });
+  }
+};
+
+/* --- Seite des Zuschauers --- */
+const Watch = {
+  w: null, peer: null, conn: null, timer: 0, rx: 0, dialT: 0, openT: 0, on: false, err: '', sig: null,
+  start(code, name) {
+    this.stop(); Net.stop(); Live.stop();
+    this.w = { code, name, id: Net.rnd(12) }; this.timer = setInterval(() => this.tick(), 2000); this.open();
+  },
+  stop() {
+    clearInterval(this.timer); this.timer = 0;
+    const p = this.peer; this.w = this.peer = this.conn = null; this.on = false; this.err = ''; this.sig = null; this.dialT = 0;
+    try { if (p) p.destroy(); } catch (e) {}
+    try { if (this.wl) this.wl.release(); } catch (e) {} this.wl = null;
+  },
+  async open() {
+    const w = this.w; if (!w || this.busy) return; this.busy = true; this.openT = Date.now();
+    let P; try { P = await peerLib(); } catch (e) { this.err = 'Keine Internetverbindung. Oche versucht es weiter.'; this.ui(); return; } finally { this.busy = false; }
+    if (this.w !== w || (this.peer && !this.peer.destroyed)) return;
+    const p = this.peer = new P(window.OCHE_PEER || {});
+    p.on('open', () => { if (this.peer === p) { this.err = ''; this.dial(); } });
+    p.on('error', e => {
+      if (this.peer !== p) return; const k = e && e.type;
+      if (k === 'peer-unavailable') { this.dialT = Date.now() - 6000; this.err = App.play ? '' : 'Unter diesem Code läuft gerade kein Spiel. Oche versucht es weiter.'; }
+      else if (k !== 'webrtc') this.err = 'Der Verbindungsdienst ist gerade nicht erreichbar. Oche versucht es weiter.';
+      this.ui();
+    });
+  },
+  dial() {
+    const w = this.w, p = this.peer; if (!w || !p || !p.open || p.disconnected) return;
+    this.dialT = Date.now();
+    const c = p.connect(Net.pid(w.code), { reliable: true }); if (!c) return;
+    c.on('open', () => { if (this.w !== w || this.peer !== p) return; this.conn = c; this.rx = Date.now(); Live.to(c, { t: 'watch', name: w.name, id: w.id }); });
+    c.on('data', d => { if (this.w !== w || this.conn !== c) return; this.rx = Date.now(); let x; try { x = JSON.parse(d); } catch (e) { return; } this.hear(x || {}); });
+    const end = () => { if (this.conn === c) this.lost(); }; c.on('close', end); c.on('error', end);
+  },
+  lost() { const c = this.conn, was = this.on; this.conn = null; this.on = false; this.dialT = 0; try { if (c) c.close(); } catch (e) {} if (was) this.ui(); },
+  tick() {
+    const now = Date.now(); if (!this.w) return;
+    if (this.conn && now - this.rx > 14000) this.lost();
+    if (this.conn && now - (this.px || 0) > 4000) { this.px = now; Live.to(this.conn, { t: 'ping' }); }
+    const p = this.peer;
+    if (!p || p.destroyed) { if (now - this.openT > 3000) this.open(); return; }
+    if (p.disconnected) { if (now - this.openT > 3000) { this.openT = now; try { p.reconnect(); } catch (e) { this.peer = null; } } return; }
+    if (!this.conn && now - this.dialT > 9000) this.dial();
+  },
+  nudge() { if (!this.w || document.hidden) return; this.openT = 0; if (this.conn && Date.now() - this.rx > 6000) this.lost(); this.tick(); this.wake(); },
+  async wake() { try { if (App.play && App.play.watch && !document.hidden && navigator.wakeLock && !(this.wl && !this.wl.released)) this.wl = await navigator.wakeLock.request('screen'); } catch (e) {} },
+  hear(x) {
+    if (x.t === 'state') { let m; try { m = this.clean(x.m); } catch (e) { return; } this.on = true; this.err = ''; this.show(m); return; }
+    if (x.t === 'idle') { this.on = true; this.err = ''; this.ui(); return; }
+    const T = { end: ['Übertragung beendet', 'Das Spiel wird nicht mehr übertragen.'], closed: ['Keine Zuschauer erlaubt', 'Die Spieler lassen gerade keine Zuschauer zu.'], crowded: ['Alle Plätze belegt', `Es können höchstens ${Live.MAX} Leute gleichzeitig zuschauen.`],
+      /* Oche-Version ohne Zuschauer oder falscher Raum */ full: ['Zuschauen nicht möglich', 'Bitte die Spieler, ihre Oche-Seite neu zu laden.'] }[x.t];
+    if (T) { this.leave(); modal({ title: T[0], html: `<p>${T[1]}</p>` }); }
+  },
+  leave() { this.stop(); const on = App.play && App.play.watch; if (on) App.play = null; $$('#modal-root .mwrap').forEach(e => e.close && e.close(null)); if (on || curView() === 'online') { if (location.hash !== '#online') location.hash = 'online'; render(); } },
+  /* Fremde Daten: nur erwartete Felder in der erwarteten Form übernehmen */
+  clean(r) {
+    const num = (v, a = 0, b = 1e5) => { if (typeof v !== 'number' || !isFinite(v) || v < a || v > b) throw 0; return v; }, bit = v => v ? 1 : 0, arr = (v, max) => { if (!Array.isArray(v) || v.length > max) throw 0; return v; };
+    const key = k => { if (typeof k !== 'string' || !Net.KEY.test(k)) throw 0; return k; }, pos = v => typeof v === 'number' && Math.abs(v) < 400 ? v : null;
+    const names = arr(r.names, 4).map(n => Net.clean(n)), n = names.length; if (!n) throw 0;
+    const per = (v, f) => { if (arr(v, 4).length !== n) throw 0; return v.map(f); }, idx = v => num(v, 0, n - 1);
+    const q = r.cfg, one = (v, l) => { if (!l.includes(v)) throw 0; return v; };
+    const cfg = { mode: 'x01', start: num(q.start, 2, 9999), inMode: one(q.inMode, ['straight', 'double']), outMode: one(q.outMode, ['double', 'master', 'straight']), format: one(q.format, ['legs', 'sets']), bestOf: !!q.bestOf, legs: num(q.legs, 1, 99), sets: num(q.sets, 1, 99), legsPerSet: num(q.legsPerSet, 1, 99), input: 'visit' };
+    const players = cfg.players = names.map(name => ({ kind: 'net', name }));
+    const visit = v => { const o = { p: idx(v.p), s: num(v.s, 0, 180), n: num(v.n, 0, 3), r: num(v.r, 0, 9999), d: num(v.d || 0, 0, 3) }; if (v.b) o.b = 1; if (v.c) o.c = 1; if (v.x) o.x = arr(v.x, 3).map(key); return o; };
+    const legs = arr(r.legs, 400).map(l => { const o = { set: num(l.set, 0, 99), starter: idx(l.starter), starts: per(l.starts, v => num(v, 2, 9999)), v: arr(l.v, 2000).map(visit), w: l.w == null ? null : num(l.w, -1, n - 1) }; if (l.co != null) o.co = num(l.co, 0, 180); if (l.setWon != null) o.setWon = idx(l.setWon); return o; });
+    if (!legs.length) throw 0;
+    const u = r.cur, L = u.last;
+    const cur = { turn: idx(u.turn), rem: per(u.rem, v => num(v, 0, 9999)), inn: per(u.inn, v => !!v), innNow: !!u.innNow, ld: per(u.ld, v => num(v)), vd: arr(u.vd, 3).map(d => ({ k: key(d.k), cv: num(d.cv, 0, 60), att: bit(d.att), x: pos(d.x), y: pos(d.y), pre: num(d.pre, 0, 9999) })),
+      last: L ? { p: idx(L.p), s: num(L.s, 0, 180), b: !!L.b, darts: arr(L.darts, 3).map(d => ({ k: key(d.k), x: pos(d.x), y: pos(d.y) })) } : null };
+    const cnt = v => num(v, 0, 999);
+    return { id: String(r.id).replace(/\W/g, '').slice(0, 40), mode: 'x01', cfg, players, n, first: idx(r.first), t0: +r.t0 || 0, t1: +r.t1 || 0, over: !!r.over, winner: r.winner == null ? null : num(r.winner, -2, n - 1), pending: !!r.pending, setNo: cnt(r.setNo), legInSet: cnt(r.legInSet), setsW: per(r.setsW, cnt), legsW: per(r.legsW, cnt), legsTot: per(r.legsTot, cnt), legs, cur, train: [], ladderMax: 0 };
+  },
+  show(m) {
+    const P = App.play, s = { id: m.id, v: sum(m.legs.map(l => l.v.length)), d: m.cur.vd.length, l: m.legs.length, p: m.pending }, o = this.sig; this.sig = s;
+    const kind = m.over ? 'x01sum' : 'x01';
+    if (!P || !P.watch) { $$('#modal-root .mwrap').forEach(e => e.close && e.close(null)); App.play = null; }
+    App.play = { kind, watch: true, m, undo: [], input: '', mult: 1, token: 0, busy: false, bots: {} };
+    render(); this.wake();
+    if (!o || o.id !== s.id) { if (!m.over) { Sig.join(); Caller.gameOn(m, true); } return; }
+    if (s.v > o.v) { afterVisitFx(m); if (m.pending && X.leg(m).w >= 0) callGameShot(m, X.leg(m), X.leg(m).w); }
+    else if (s.l > o.l) Caller.gameOn(m, false);
+    else if (s.d > o.d) SFX.dart();
+  },
+  ui() { const P = App.play; if (P && P.watch) { render(); return; } const el = $('#watchbox'); if (el && this.w) el.innerHTML = this.boxHTML(); },
+  boxHTML() { return `<h3>Raum ${esc(this.w.code.toUpperCase())}</h3><p class="netwait"><i class="netst ${this.on ? 'on' : ''}"></i>${this.on ? 'Verbunden. Das Match hat noch nicht begonnen.' : 'Verbinde mit dem Spiel …'}</p>${this.err ? `<p class="neterr" role="status">${esc(this.err)}</p>` : ''}<button class="btn ghost" data-act="watchstop">Abbrechen</button>`; },
+  panel(m) {
+    if (!this.on) return `<div class="botp"><div class="botava">${icon('globe')}</div><div><b>Verbindung unterbrochen</b><div class="muted">Oche verbindet dich wieder mit dem Spiel.</div></div></div>`;
+    const leg = X.leg(m), l = m.cur.last, sc = m.n > 1 ? m.players.map((p, i) => `${esc(p.name)} <b>${m.cfg.format === 'sets' ? m.setsW[i] + ' | ' + m.legsW[i] : m.legsTot[i]}</b>`).join(' : ') : '';
+    const big = m.pending ? `${leg.w >= 0 ? 'Leg an ' + esc(m.players[leg.w].name) : 'Leg beendet'}` : `${esc(m.players[m.cur.turn].name)} wirft …`;
+    const sub = m.pending ? (leg.co ? 'Checkout ' + leg.co : '') : l ? `${esc(m.players[l.p].name)}: ${l.b ? 'Bust' : l.s}` : 'Das Leg beginnt';
+    return `<div class="botp watchp"><div class="botava">${icon(m.pending ? 'trophy' : 'eye')}</div><div><b class="wbig">${big}</b><div class="muted">${sub}</div>${sc ? `<div class="wsc">${sc}</div>` : ''}</div></div>`;
+  }
+};
+document.addEventListener('visibilitychange', () => Watch.nudge());
+addEventListener('online', () => Watch.nudge());
+addEventListener('pageshow', () => Watch.nudge());
+
 /* ===== Live-Bild im Online-Duell =====
    Wer gerade wirft, schickt sein Kamerabild direkt an den Gegner. Mit dem Score endet die Übertragung und wechselt die Richtung.
    Die Bildleitung bleibt zwischen den Aufnahmen offen, es fließt dann aber kein Bild (replaceTrack(null)), so startet die nächste sofort.
-   Gesendet wird nur nach ausdrücklicher Zustimmung (Einstellung netVid). */
+   Gesendet wird nur, wenn der Spieler es in diesem Spiel selbst eingeschaltet hat (Net.g.vid, bei jedem neuen Spiel aus). */
 const NetVid = {
-  out: null, src: null, snd: null, cur: null, t0: 0, said: 0, inc: null, peerOn: false, fresh: false, asked: false,
+  out: null, src: null, snd: null, cur: null, t0: 0, said: 0, inc: null, peerOn: false, fresh: false,
   can() { return Net.play() && Net.on && !App.play.m.pending && !App.play.m.over; },
   /* darf und soll mein Bild gerade hinaus? */
-  want() { return !!(this.can() && App.play.m.cur.turn === Net.me() && S.set.cam && S.set.netVid === 'on' && this.track()); },
+  want() { return !!(this.can() && App.play.m.cur.turn === Net.me() && this.mine() && this.track()); },
+  mine() { return !!(S.set.cam && Net.g && Net.g.vid); },
   track() { const t = Cam.stream && Cam.stream.getVideoTracks()[0]; return t && t.readyState === 'live' ? t : null; },
   sync() {
-    this.ask();
     const on = this.want(), lv = $('.netlive'); if (lv) lv.hidden = !on;
     if (on) this.start(); else if (this.cur) this.feed(null);
     if (!this.track() && this.out) this.hang();
@@ -3282,33 +3515,28 @@ const NetVid = {
     const el = $('#play .pinput'), on = this.showing() && !!el;
     b.classList.toggle('on', on); if (!on) return;
     const r = el.getBoundingClientRect(); Object.assign(b.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-    const h = `<span><i></i><b>${esc(Net.g.name)}</b> wirft</span>${this.btn()}`, c = b.querySelector('.nvcap'); if (c._h !== h) { c._h = h; c.innerHTML = h; }
+    const h = `<span><i></i><b>${esc(Net.g.name)}</b> wirft</span>`, c = b.querySelector('.nvcap'); if (c._h !== h) { c._h = h; c.innerHTML = h; }
   },
-  btn() { const on = S.set.cam && S.set.netVid === 'on'; return `<button class="btn sm ${on ? '' : 'primary'}" data-act="netvid">${icon('cam')} ${on ? 'Mein Bild: an' : 'Mein Bild zeigen'}</button>`; },
-  async ask() {
-    if (this.asked || S.set.netVid || !Net.play() || !S.set.cam || !this.track() || $('#modal-root').children.length) return;
-    this.asked = true;
-    const r = await modal({ title: 'Würfe live zeigen?', html: `<p>${esc(Net.g.name)} sieht dein Kamerabild, solange du wirfst. Sobald dein Score eingetragen ist, endet die Übertragung. Ton wird nicht übertragen.</p><p class="muted small">Ändern kannst du das jederzeit unter Einstellungen → Kamera.</p>`, buttons: [{ l: 'Nein', v: 'off' }, { l: 'Ja, zeigen', v: 'on', cls: 'primary' }], dismiss: false });
-    if (!r) return; S.set.netVid = r; saveSettings(false); if (Net.play()) renderX01();
-  },
+  btn() { const on = this.mine(); return `<button class="btn sm nvbtn ${on ? 'on' : ''}" data-act="netvid" aria-pressed="${on}">${icon('onair')}<span>${on ? 'Mein Bild: an' : 'Mein Bild zeigen'}</span></button>`; },
   toggle() {
-    const on = S.set.cam && S.set.netVid === 'on';
-    S.set.netVid = on ? 'off' : 'on'; saveSettings(false);
+    const g = Net.g; if (!g) return;
+    const on = this.mine(); g.vid = !on; persistPlay();
     if (!on && !S.set.cam) ACT.cam(); else if (Net.play()) renderX01();
-    toast(on ? 'Dein Bild wird nicht mehr gesendet' : `${Net.g ? Net.g.name : 'Dein Gegner'} sieht dich, sobald du wirfst`, on ? '' : 'ok');
+    toast(on ? 'Dein Bild wird nicht mehr gesendet' : `${g.name} sieht dich in diesem Spiel, solange du wirfst`, on ? '' : 'ok');
   }
 };
 addEventListener('resize', () => NetVid.place());
 
 function viewOnline() {
-  const head = `<section class="phead"><h1>Online-Duell</h1><p class="lead">Spiel X01 gegen einen Freund, jeder am eigenen Board und am eigenen Gerät. Beide öffnen dieselbe Webadresse, ein Konto braucht ihr nicht.</p></section>`;
+  const head = Watch.w || Live.hashCode() ? '<section class="phead"><h1>Zuschauen</h1></section>' : `<section class="phead"><h1>Online-Duell</h1><p class="lead">Spiel X01 gegen einen Freund, jeder am eigenen Board und am eigenen Gerät. Beide öffnen dieselbe Webadresse, ein Konto braucht ihr nicht. Freunde können mit dem Raumcode zuschauen.</p></section>`;
   if (ARTIFACT) return head + `<section class="card"><h3>Nur auf der Website</h3><p>In der Claude-Ansicht sind Verbindungen zu anderen Geräten gesperrt. Öffnet beide die Website, dort geht es.</p><a class="btn primary" href="${OCHE_URL}#online" target="_blank" rel="noopener">Website öffnen</a></section>`;
+  if (Watch.w) return head + `<section class="card netcard" id="watchbox">${Watch.boxHTML()}</section>`;
   if (Net.g) return head + `<section class="card netcard" id="netlobby">${Net.lobbyHTML()}</section>`;
-  const c = S.set.x01, code = Net.hashCode();
+  const c = S.set.x01, lc = Live.hashCode(), code = Net.hashCode() || lc;
   const chips = (key, opts, cur) => `<div class="chips">${opts.map(([v, l]) => `<button class="chip ${String(cur) === String(v) ? 'on' : ''}" data-act="xset" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const step = (key, v, l) => `<div class="stepper"><span>${l}</span><button data-act="xstep" data-k="${key}" data-v="-1" aria-label="weniger">−</button><b>${v}</b><button data-act="xstep" data-k="${key}" data-v="1" aria-label="mehr">+</button></div>`;
   const name = prof().setup ? '' : `<section class="card"><label class="fld"><span>Dein Name</span><input type="text" id="netname" maxlength="20" placeholder="z. B. Alex" autocomplete="off"></label></section>`;
-  const join = `<section class="card"><h3>${code ? 'Du wurdest herausgefordert' : 'Raum beitreten'}</h3><label class="fld"><span>Raumcode</span><input type="text" id="netcode" class="netin" maxlength="6" value="${esc(code.toUpperCase())}" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="btn primary lg" data-act="netjoin">${icon('play')} Beitreten</button></section>`;
+  const join = `<section class="card"><h3>${lc ? 'Live zuschauen' : code ? 'Du wurdest herausgefordert' : 'Beitreten oder zuschauen'}</h3><label class="fld"><span>Raumcode</span><input type="text" id="netcode" class="netin" maxlength="6" value="${esc(code.toUpperCase())}" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><div class="row gap wrap">${lc ? '' : `<button class="btn primary lg" data-act="netjoin">${icon('play')} Mitspielen</button>`}<button class="btn lg ${lc ? 'primary' : ''}" data-act="netwatch">${icon('eye')} Zuschauen</button></div></section>`;
   const host = `<section class="card"><h3>Raum erstellen</h3>
       <div class="lbl">Startpunkte</div>${chips('start', [[301, '301'], [501, '501'], [701, '701'], [1001, '1001']], c.start)}
       <div class="two"><div><div class="lbl">Check-In</div>${chips('inMode', [['straight', 'Straight'], ['double', 'Double']], c.inMode)}</div>
@@ -3317,6 +3545,7 @@ function viewOnline() {
       <div class="steps2">${c.format === 'sets' ? step('sets', c.sets, 'Sets') + step('legsPerSet', c.legsPerSet, 'Legs pro Set') : step('legs', c.legs, 'Legs')}</div>
       <div class="lbl">Wer beginnt</div>${chips('starter', [['me', 'Ich'], ['opp', 'Gegner'], ['random', 'Zufall']], c.starter)}
       <button class="btn ${code ? '' : 'primary'} lg" data-act="nethost">${icon('plus')} Raum erstellen</button></section>`;
+  if (lc) return `${head}${name}${join}`;
   return `${head}${name}<div class="setup">${code ? join + host : host + join}</div>`;
 }
 function netAgainBtn(P) {
@@ -3346,7 +3575,8 @@ function startX01(cfg) {
 function persistPlay() {
   const P = App.play;
   if (!P) { S.cur = null; saveCurrent(); return; }
-  if (P.kind === 'x01') S.cur = P.net ? { kind: 'x01', m: P.m, undo: [], net: Net.g } : { kind: 'x01', m: P.m, undo: P.undo.slice(-25) };
+  if (P.watch) return;
+  if (P.kind === 'x01') S.cur = P.net ? { kind: 'x01', m: P.m, undo: [], net: Net.g } : { kind: 'x01', m: P.m, undo: P.undo.slice(-25), live: Live.code };
   else if (P.kind === 'tg') S.cur = { kind: 'tg', g: P.g, undo: P.undo.slice(-25) };
   else return;
   saveCurrent();
@@ -3358,15 +3588,15 @@ function resumePlay() {
   if (c.kind === 'x01') {
     App.play = { kind: 'x01', m: c.m, undo: c.undo || [], input: '', mult: 1, token: 0, busy: false, bots: {} };
     c.m.players.forEach((pl, i) => { if (pl.kind === 'bot') App.play.bots[i] = makeBot(pl); });
-    render(); maybeBot();
+    const lc = c.live; render(); if (lc) Live.open(lc); maybeBot();
   } else if (c.kind === 'tg') { resumeTG(c); }
 }
 function pushUndo() { const P = App.play; if (P.net) return; P.undo.push(JSON.stringify(P.kind === 'x01' ? P.m : P.g)); if (P.undo.length > 60) P.undo.shift(); }
-function curIsBot() { const P = App.play; return P && P.kind === 'x01' && !P.m.over && !P.m.pending && (P.m.players[P.m.cur.turn].kind === 'bot' || Net.wait()); }
+function curIsBot() { const P = App.play; return P && P.kind === 'x01' && !P.m.over && !P.m.pending && (P.m.players[P.m.cur.turn].kind === 'bot' || P.watch || Net.wait()); }
 
 async function maybeBot() {
   const P = App.play;
-  if (!curIsBot() || P.net || P.busy) return;
+  if (!curIsBot() || P.net || P.watch || P.busy) return;
   P.busy = true;
   const token = ++P.token, m = P.m;
   const p = m.cur.turn, bot = P.bots[p] || (P.bots[p] = makeBot(m.players[p]));
@@ -3394,7 +3624,7 @@ async function maybeBot() {
   await sleep(delay ? Math.max(500, delay) : 150);
   if (token !== P.token || App.play !== P) return;
   renderX01();
-  if (m.pending) legEnd(); else maybeBot();
+  if (m.pending) legEnd(); else { if (!curIsBot()) Sig.turn(true); maybeBot(); }
 }
 function afterVisitFx(m) {
   const l = m.cur.last; if (!l) return;
@@ -3489,6 +3719,7 @@ function submitDart(k, pos) {
 }
 function undoX01() {
   const P = App.play;
+  if (P.watch) return;
   if (P.net) return Net.undo();
   if (!P.undo.length) { toast('Nichts zum Rückgängigmachen'); return; }
   P.token++; P.busy = false;
@@ -3596,13 +3827,13 @@ function renderX01() {
   const boardInput = human && !Voice.on && cfg.input === 'darts' && S.set.padStyle === 'board';
   paintPlay(host, `<header class="ptop">
       <button class="iconbtn" data-act="quit" aria-label="Spiel beenden">${icon('x')}</button>
-      <div class="pinfo"><b>${esc(head)}</b><span>${P.net ? Net.badge() : ''}${esc(setInfo)}</span></div>
-      ${camBtn()}${Voice.btn()}<button class="iconbtn" data-act="mstats" aria-label="Live-Statistik">${icon('chart')}</button>
-      <button class="iconbtn" data-act="undo" aria-label="Rückgängig">${icon('undo')}</button>
+      <div class="pinfo"><b>${esc(head)}</b><span>${P.net ? Net.badge() : P.watch ? `<i class="netst ${Watch.on ? 'on' : ''}"></i>Zuschauer · ` : ''}${esc(setInfo)}</span></div>
+      ${P.watch ? '' : camBtn() + Voice.btn()}<button class="iconbtn" data-act="mstats" aria-label="Live-Statistik">${icon('chart')}</button>
+      ${P.watch ? '' : `<button class="iconbtn" data-act="undo" aria-label="Rückgängig">${icon('undo')}</button>`}${Live.bar(P)}
     </header>
     <section class="pcards n${m.n}">${cards}</section>
     <section class="pmain ${boardInput ? 'boardin' : ''}">
-      <div class="pinput">${Voice.on ? Voice.html() : human ? (cfg.input === 'darts' ? dartPad(boardInput) : keypad(m)) : botPanel(m)}</div>
+      <div class="pinput">${P.watch ? Watch.panel(m) : Voice.on ? Voice.html() : human ? (cfg.input === 'darts' ? dartPad(boardInput) : keypad(m)) : botPanel(m)}</div>
       <aside class="pside">
         <div class="pboard ${boardInput ? 'inp' : ''}">${boardSVG({ input: boardInput, darts: boardInput ? c.vd.filter(d => d.x != null) : lastDarts, label: 'Letzte Aufnahme' })}</div>
         ${visitLog(m)}
@@ -3610,6 +3841,8 @@ function renderX01() {
     </section>`);
   Voice.draw();
   if (P.net) NetVid.sync(); else NetVid.place();
+  if (P.net && m.cur.turn === Net.me() && !m.pending && Net.on) document.title = '● Du bist dran – Oche'; else document.title = P.watch ? 'Zuschauer – Oche' : 'Oche Dart-Trainer';
+  if (!P.watch) Live.push();
 }
 function keypad(m) {
   const P = App.play, c = m.cur, p = c.turn, rem = c.rem[p];
@@ -3717,13 +3950,14 @@ function renderX01Summary() {
     <section class="card"><h3>Statistik</h3>${liveStatsHTML(m, false)}</section>
     <section class="card"><h3>Aufnahmen im Verlauf</h3><p class="muted">Punkte je Aufnahme über das ganze Match</p><div id="sumchart" class="chartbox"></div>${m.n > 1 ? `<div class="legend">${m.players.map((pl, i) => `<span><i class="ln" style="background:${['var(--s1)', 'var(--s2)', 'var(--s3)', '#9887ef'][i]}"></i>${esc(pl.name)}</span>`).join('')}</div>` : ''}</section>
     ${trainer ? `<section class="card"><h3>Runden</h3><div class="trlist">${m.train.map(t => `<span class="${t.ok ? 'ok' : 'no'}">${t.s}<small>${t.ok ? t.d + ' D' : '✕'}</small></span>`).join('')}</div></section>` : ''}
-    <div class="row gap wrap center">${P.net ? netAgainBtn(P) : `<button class="btn primary" data-act="rematch">${icon('play')} Revanche / Nochmal</button>`}<button class="btn" data-act="go" data-v="statistik">${icon('chart')} Statistik</button><button class="btn ghost" data-act="home">Zur Startseite</button></div>
+    <div class="row gap wrap center">${P.watch ? '<span class="muted">Startet eine Revanche, geht es hier von selbst weiter.</span>' : `${P.net ? netAgainBtn(P) : `<button class="btn primary" data-act="rematch">${icon('play')} Revanche / Nochmal</button>`}<button class="btn" data-act="go" data-v="statistik">${icon('chart')} Statistik</button>`}<button class="btn ghost" data-act="home">Zur Startseite</button></div>
   </div>`;
   const colors = ['var(--s1)', 'var(--s2)', 'var(--s3)', '#9887ef'];
   lineChart($('#sumchart'), {
     series: m.players.map((pl, i) => ({ name: pl.name, color: colors[i], dots: true, r: 3, pts: m.legs.flatMap(l => l.v).filter(v => v.p === i).map((v, k) => ({ x: k + 1, y: v.s })) })),
     xFmt: v => 'Aufnahme ' + Math.round(v), yMin: 0, yFmt: v => fmt(v, 0), h: 220
   });
+  document.title = 'Oche Dart-Trainer'; if (!P.watch) Live.push();
 }
 /* ===== Trainingsspiele ===== */
 const ROT_TOP = [20, 16, 8, 10, 12, 18];
@@ -4748,7 +4982,7 @@ function viewSettings() {
       ${tog('hints', 'Checkout-Vorschläge anzeigen')}${tog('legConfirm', 'Nach jedem Leg auf „Weiter“ warten')}
       <div class="lbl">Wurftempo des Bots</div>${chips('botSpeed', [['slow', 'Langsam'], ['normal', 'Normal'], ['fast', 'Schnell'], ['instant', 'Sofort']])}</section>
     <section class="card"><h3>Kamera</h3><p class="muted">Zeigt dein Board live im Spielbildschirm und schneidet jede Aufnahme mit. Per Replay siehst du sofort, wo die Darts stecken, auch in Zeitlupe. Die Videos bleiben nur in diesem Tab und werden weder gespeichert noch hochgeladen.</p>
-      ${tog('cam', 'Kamera im Spiel anzeigen')}${tog('camReplay', 'Jede Aufnahme fürs Replay mitschneiden')}<label class="tog"><input type="checkbox" id="s-netvid" data-ch="netvid" ${s.netVid === 'on' ? 'checked' : ''}><span>Im Online-Duell meine Würfe live zeigen</span></label>
+      ${tog('cam', 'Kamera im Spiel anzeigen')}${tog('camReplay', 'Jede Aufnahme fürs Replay mitschneiden')}
       <label class="fld"><span>Bildquelle</span><select id="s-camsrc" data-ch="camsrc"><option value="local" ${S.set.camSrc !== 'phone' ? 'selected' : ''}>Kamera an diesem Gerät</option><option value="phone" ${S.set.camSrc === 'phone' ? 'selected' : ''}>Handy als Kamera (QR-Code)</option></select></label>
       ${S.set.camSrc === 'phone' ? `<p class="muted small">Tippe auf „Kamera testen“: Es erscheint ein QR-Code, den du mit dem Handy scannst. Das Bild läuft dann direkt übers WLAN zum Laptop, ohne Zusatz-App.</p>` : `<label class="fld"><span>Kamera</span><select id="s-camdev" data-ch="camdev">${Cam.devOpts()}</select></label>`}
       <div class="row gap wrap"><button class="btn sm" data-act="camtest">${icon('cam')} Kamera testen</button></div>
@@ -4760,7 +4994,12 @@ function viewSettings() {
       ${tog('voiceAsk', 'Rückfragen laut vorlesen')}
       <p class="muted small">Freihändig klappt es am besten in Chrome oder Edge am Laptop. In der App auf dem iPhone-Home-Bildschirm erlaubt Apple die Spracherkennung bisher meist nicht, dort diktierst du über das Mikrofon der Tastatur ins Diktierfeld. Zum Erkennen kann der Browser den Ton an seinen Anbieter schicken (z. B. Google, Microsoft oder Apple). Oche selbst speichert keinen Ton.</p>
       <button class="btn sm" data-act="vhelp">Was kann ich sagen?</button></section>
-    <section class="card"><h3>Ton & Ansage</h3>${tog('sound', 'Soundeffekte')}${tog('caller', 'Score-Ansage per Sprachausgabe')}
+    <section class="card"><h3>Ton & Ansage</h3>${tog('sound', 'Soundeffekte')}
+      <div class="lbl">Lautstärke der Töne</div>${chips('sndVol', [['low', 'Leise'], ['mid', 'Normal'], ['high', 'Laut']])}
+      <div class="lbl">Signal, wenn du wieder dran bist</div>${chips('turnSig', [['net', 'Im Online-Duell'], ['all', 'Auch gegen Bots'], ['off', 'Aus']])}
+      <div class="lbl">Klang des Signals</div>${chips('turnSnd', [['bell', 'Glocke'], ['ping', 'Dreiklang'], ['gong', 'Gong'], ['voice', 'Stimme']])}
+      <button class="btn sm" data-act="testturn">${icon('sound')} Signal testen</button>
+      <div class="mt">${tog('caller', 'Score-Ansage per Sprachausgabe')}</div>
       <div class="lbl">Sprache der Ansage</div>${chips('callLang', [['en', 'Englisch („One hundred and eighty!“)'], ['de', 'Deutsch']])}
       <div class="lbl">Stil</div>${chips('callStyle', [['pro', 'Arena – rau und lang gezogen'], ['crisp', 'Klar – knackig und präzise'], ['calm', 'Sachlich']])}
       <label class="fld"><span>Stimme</span><select id="s-callvoice" data-ch="callvoice">${Caller.voiceOpts()}</select></label>
@@ -5265,7 +5504,7 @@ const VIEWS = {
   journal: [viewJournal, 'Übersicht', 'home'], turnierbaum: [viewBaum, 'Turnierbaum', 'tree'], spielplan: [viewSpiele, 'Spielplan', 'list'],
   spieler: [viewSpieler, 'Spieler', 'user'], rangliste: [viewRangliste, 'Rangliste', 'chart'], kalender: [viewKalender, 'Kalender', 'cal']
 };
-const curView = () => { const h = location.hash.slice(1); return Net.hashCode() ? 'online' : VIEWS[h] ? h : 'start'; };
+const curView = () => { const h = location.hash.slice(1); return Net.hashCode() || Live.hashCode() ? 'online' : VIEWS[h] ? h : 'start'; };
 /* Schmale Ansicht scrollt in #main, breite Ansicht und Spielbildschirm im Fenster */
 const inMain = () => getComputedStyle($('#main')).overflowY === 'auto';
 const pageY = () => inMain() ? $('#main').scrollTop : scrollY;
@@ -5288,6 +5527,8 @@ function render() {
   }
   document.body.classList.remove('playing');
   const v = curView(), area = djArea(v);
+  if (Live.code) Live.stop();
+  if (Watch.w && (Watch.sig || v !== 'online')) Watch.stop();
   if (Net.g && (Net.g.gid || v !== 'online')) Net.stop(true); /* Duell bzw. Raum verlassen */
   document.body.classList.toggle('journal', area === 'journal');
   $('#nav').innerHTML = navHTML(area);
@@ -5322,10 +5563,11 @@ const ACT = {
   home: () => { App.play = null; go('start'); },
   async quit() {
     const P = App.play;
+    if (P.watch) { Watch.leave(); return; }
     const r = await modal({ title: 'Spiel verlassen?', html: P.net ? '<p>Beim Pausieren bleibt der Stand erhalten und ihr könnt später weiterspielen. Abbrechen beendet das Duell für euch beide, es wird dann nicht gewertet.</p>' : '<p>Du kannst das Spiel pausieren und später auf der Startseite fortsetzen – oder es abbrechen. Abgebrochene Spiele werden nicht gewertet.</p>', buttons: [{ l: 'Abbrechen & verwerfen', v: 'drop', cls: 'danger' }, { l: 'Pausieren', v: 'pause' }, { l: 'Weiterspielen', v: null, cls: 'primary' }] });
     if (!r || App.play !== P) return;
     P.token++; P.busy = false;
-    closeOverlay();
+    closeOverlay(); if (!P.net) Live.stop();
     if (P.net) { if (r === 'pause' && Net.g) { Net.g.paused = true; persistPlay(); } else { S.cur = null; saveCurrent(); } Net.stop(r === 'drop'); }
     else if (r === 'drop') { S.cur = null; saveCurrent(); } else persistPlay();
     App.play = null; go('start');
@@ -5383,9 +5625,20 @@ const ACT = {
   dk(el) { const P = App.play; let k = el.dataset.k; if (k === 'S25' && P.mult === 2) k = 'D25'; submitDart(k); },
   dundo() { undoX01(); },
   undo() { const P = App.play; if (!P) return; if (P.kind === 'x01') undoX01(); else if (P.kind === 'tg') undoTG(); },
-  mstats() { modal({ title: 'Statistik', html: liveStatsHTML(App.play.m), buttons: [{ l: 'Schließen', v: null, cls: 'primary' }] }); },
+  async mstats() { const inv = Live.fits() && !ARTIFACT, r = await modal({ title: 'Statistik', html: liveStatsHTML(App.play.m), buttons: [...(inv ? [{ l: 'Zuschauer einladen', v: 'live' }] : []), { l: 'Schließen', v: null, cls: 'primary' }] }); if (r === 'live') Live.show(); },
+  live() { Live.show(); },
+  livecopy() { copyText(Live.url()); },
+  async liveshare() { try { await navigator.share({ title: 'Oche live', text: `Schau live beim Darts zu. Code: ${Live.room().toUpperCase()}`, url: Live.url() }); } catch (e) {} },
+  livestop() { if (Net.g) { Live.toggle(); return; } Live.stop(); persistPlay(); $$('#modal-root .mwrap').forEach(e => e.close && e.close(null)); if (App.play && App.play.kind === 'x01') renderX01(); toast('Übertragung beendet'); },
+  netwatch(el, e, c) {
+    const code = c || ($('#netcode').value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (code.length !== 6) { toast('Der Raumcode hat 6 Zeichen', 'warn'); $('#netcode').focus(); return; }
+    const n = $('#netname'), name = n ? n.value.trim() || 'Zuschauer' : S.set.name;
+    Watch.start(code, name); if (location.hash !== '#online') location.hash = 'online'; render(); window.scrollTo(0, 0); beep(660, .02, 'sine', .001);
+  },
+  watchstop() { Watch.stop(); render(); },
   legnext() {
-    const P = App.play; if (!P || P.kind !== 'x01') return;
+    const P = App.play; if (!P || P.kind !== 'x01' || P.watch) return;
     const m = P.m;
     if (P.net && !m.over) { if (!m.pending) return; if (!Net.on) { toast('Verbindung wird wiederhergestellt …', 'warn'); return; } }
     closeOverlay();
@@ -5414,7 +5667,8 @@ const ACT = {
   histmore() { App.histN += 15; render(); },
   gset(el) { const k = el.dataset.k; S.set[k] = el.dataset.v; applyTheme(); saveSettings(); render(); },
   greset() { Object.assign(S.set, clone(GFX_DEF)); applyTheme(); saveSettings(); render(); toast('Design zurückgesetzt', 'ok'); },
-  sset(el) { const k = el.dataset.k; S.set[k] = el.dataset.v; if (k === 'callLang') S.set.callLangSet = true; if (k === 'accent') applyAccent(); saveSettings(); render(); },
+  sset(el) { const k = el.dataset.k; S.set[k] = el.dataset.v; if (k === 'callLang') S.set.callLangSet = true; if (k === 'accent') applyAccent(); saveSettings(); render(); if ((k === 'turnSnd' || k === 'sndVol') && S.set.sound) Sig.play(); },
+  testturn() { if (!S.set.sound) { toast('Soundeffekte sind ausgeschaltet', 'warn'); return; } Sig.play(); },
   testcall() { if (!Caller.demo()) toast('Dieser Browser unterstützt keine Sprachausgabe', 'warn'); },
   exportjson() { saveFile(`oche-backup-${dayKey(Date.now())}.json`, exportPayload(), 'application/json'); },
   exportcsv() { saveFile(`oche-statistik-${dayKey(Date.now())}.csv`, csvExport(), 'text/csv'); },
@@ -5497,7 +5751,6 @@ const CH = {
   sfsel: el => { const k = el.dataset.k; App.sf[k] = k === 'days' ? +el.value : el.value; App.histN = 15; render(); },
   sname: (el, e) => { S.set.name = el.value.trim().slice(0, 20) || prof().name; saveSettings(); if (e.type === 'change') render(); else { const pc = $('#pchip'); if (pc) pc.innerHTML = profChipHTML(); } },
   snum: el => { const v = +el.value; if (v > 0) { S.set[el.dataset.k] = v; saveSettings(); } },
-  netvid: el => { S.set.netVid = el.checked ? 'on' : 'off'; saveSettings(false); },
   stog: el => { const k = el.dataset.k; S.set[k] = el.checked; saveSettings(); if (k === 'camReplay') { if (el.checked) Cam.begin(); else Cam.mark(null); } if (k === 'cam') Cam.sync(); },
   camsrc: el => { S.set.camSrc = el.value === 'phone' ? 'phone' : 'local'; S.set.camSrcSet = true; saveSettings(false); if (S.set.camSrc === 'local') Link.drop(); Cam.restart(); render(); },
   camzoom: el => { S.set.camZoom = +el.value; Cam.applyZoom(); saveSettings(false); },
@@ -5540,7 +5793,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.matches('li[data-act]')) { e.target.click(); return; }
-  if (e.key === 'Enter' && e.target.id === 'netcode') { e.preventDefault(); ACT.netjoin(); return; }
+  if (e.key === 'Enter' && e.target.id === 'netcode') { e.preventDefault(); if (Live.hashCode()) ACT.netwatch(); else ACT.netjoin(); return; }
   if (e.key === 'Enter' && e.target.id === 'ob-name') { e.preventDefault(); ACT.onboard(); return; }
 });
 ['change', 'input'].forEach(t => document.addEventListener(t, e => {
